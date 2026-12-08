@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import './lib/install'
 import './index.css'
 
 function render() {

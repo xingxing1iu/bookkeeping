@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Check, Download, Share } from 'lucide-react'
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
-}
+import {
+  clearDeferredPrompt,
+  getDeferredPrompt,
+  subscribeInstallChange,
+  type BeforeInstallPromptEvent,
+} from '../lib/install'
 
 function isStandalone() {
   const media = window.matchMedia('(display-mode: standalone)')
@@ -13,29 +14,23 @@ function isStandalone() {
 }
 
 export default function InstallApp() {
-  const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null)
+  const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(getDeferredPrompt)
   const [installed, setInstalled] = useState(isStandalone)
 
   useEffect(() => {
-    const handlePrompt = (event: Event) => {
-      event.preventDefault()
-      setPromptEvent(event as BeforeInstallPromptEvent)
+    const sync = () => {
+      setPromptEvent(getDeferredPrompt())
+      setInstalled(isStandalone())
     }
-    const handleInstalled = () => {
-      setInstalled(true)
-      setPromptEvent(null)
-    }
-    const media = window.matchMedia('(display-mode: standalone)')
-    const handleModeChange = () => setInstalled(isStandalone())
+    sync()
 
-    window.addEventListener('beforeinstallprompt', handlePrompt)
-    window.addEventListener('appinstalled', handleInstalled)
-    media.addEventListener('change', handleModeChange)
+    const unsubscribe = subscribeInstallChange(sync)
+    const media = window.matchMedia('(display-mode: standalone)')
+    media.addEventListener('change', sync)
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handlePrompt)
-      window.removeEventListener('appinstalled', handleInstalled)
-      media.removeEventListener('change', handleModeChange)
+      unsubscribe()
+      media.removeEventListener('change', sync)
     }
   }, [])
 
@@ -44,7 +39,7 @@ export default function InstallApp() {
     await promptEvent.prompt()
     const choice = await promptEvent.userChoice
     if (choice.outcome === 'accepted') setInstalled(true)
-    setPromptEvent(null)
+    clearDeferredPrompt()
   }
 
   const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent)
