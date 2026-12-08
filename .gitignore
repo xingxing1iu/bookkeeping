@@ -5,4 +5,5 @@ dist
 .DS_Store
 worker/node_modules
 worker/.wrangler
+.trae-html-share-packages
 *.log
