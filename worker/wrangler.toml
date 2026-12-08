@@ -1,0 +1,11 @@
+name = "bookkeeping-ocr"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# 非敏感配置放在这里；密钥用 wrangler secret put 设置：
+#   OPENAI_API_KEY / SUPABASE_URL / SUPABASE_ANON_KEY
+[vars]
+OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+OPENAI_MODEL = "gemini-2.5-flash"
+# 部署后可改成你的 GitHub Pages 地址，例如 https://username.github.io
+ALLOWED_ORIGIN = "*"

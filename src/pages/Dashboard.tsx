@@ -1,0 +1,226 @@
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronRight, Loader2, PiggyBank, ReceiptText, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { DonutChart, ProgressBar } from '../components/Charts'
+import MonthSwitcher from '../components/MonthSwitcher'
+import TransactionItem from '../components/TransactionItem'
+import { categoryOf } from '../lib/categories'
+import { currentMonthKey, monthRange } from '../lib/date'
+import { fmtMoney, percent } from '../lib/money'
+import { supabase } from '../lib/supabase'
+import type { Budget, Transaction } from '../lib/types'
+
+function greeting() {
+  const hour = new Date().getHours()
+  if (hour < 6) return '夜深了'
+  if (hour < 11) return '早上好'
+  if (hour < 14) return '中午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+}
+
+export default function Dashboard() {
+  const [month, setMonth] = useState(currentMonthKey())
+  const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [budgets, setBudgets] = useState<Budget[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError(null)
+    const { start, end } = monthRange(month)
+
+    Promise.all([
+      supabase
+        .from('transactions')
+        .select('*')
+        .gte('occurred_at', start)
+        .lte('occurred_at', end)
+        .order('occurred_at', { ascending: false })
+        .order('created_at', { ascending: false }),
+      supabase.from('budgets').select('*').eq('month', month),
+    ]).then(([txRes, budgetRes]) => {
+      if (!active) return
+      if (txRes.error || budgetRes.error) {
+        setError((txRes.error ?? budgetRes.error)?.message ?? '加载失败')
+      } else {
+        setTransactions((txRes.data ?? []) as Transaction[])
+        setBudgets((budgetRes.data ?? []) as Budget[])
+      }
+      setLoading(false)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [month])
+
+  const summary = useMemo(() => {
+    let expense = 0
+    let income = 0
+    const byCategory = new Map<string, number>()
+
+    for (const tx of transactions) {
+      const amount = Number(tx.amount)
+      if (tx.type === 'expense') {
+        expense += amount
+        byCategory.set(tx.category, (byCategory.get(tx.category) ?? 0) + amount)
+      } else {
+        income += amount
+      }
+    }
+
+    const slices = [...byCategory.entries()]
+      .map(([name, value]) => ({ name, value, color: categoryOf('expense', name).color }))
+      .sort((a, b) => b.value - a.value)
+
+    return { expense, income, balance: income - expense, slices }
+  }, [transactions])
+
+  const totalBudget = Number(budgets.find((b) => b.category === '')?.amount ?? 0)
+  const remain = totalBudget - summary.expense
+  const used = percent(summary.expense, totalBudget)
+
+  if (loading) {
+    return (
+      <div className="flex h-[70vh] items-center justify-center text-muted">
+        <Loader2 className="animate-spin" size={22} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="animate-fade-up">
+      <header className="mb-5 flex items-start justify-between">
+        <div>
+          <p className="text-[11.5px] font-medium tracking-wide text-muted">小账本</p>
+          <h1 className="mt-1 text-[23px] font-semibold tracking-tight">{greeting()}</h1>
+        </div>
+        <MonthSwitcher value={month} onChange={setMonth} />
+      </header>
+
+      {error && (
+        <div className="card mb-4 px-4 py-3 text-[12.5px] text-expense">
+          数据加载失败：{error}
+        </div>
+      )}
+
+      <section className="relative overflow-hidden rounded-[26px] bg-[#16211e] p-5 text-white shadow-[0_16px_40px_rgba(22,33,30,0.28)]">
+        <div className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-[#2f9468]/30 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-[#0f7a63]/40 blur-2xl" />
+        <div className="relative">
+          <p className="text-[11.5px] text-white/55">本月结余</p>
+          <p className="num mt-1.5 text-[32px] font-semibold tracking-tight">
+            {fmtMoney(summary.balance)}
+          </p>
+          <div className="mt-5 flex items-center gap-6 text-[12.5px]">
+            <div>
+              <p className="text-white/50">收入</p>
+              <p className="num mt-1 font-semibold text-[#7fd0aa]">{fmtMoney(summary.income)}</p>
+            </div>
+            <span className="h-7 w-px bg-white/15" />
+            <div>
+              <p className="text-white/50">支出</p>
+              <p className="num mt-1 font-semibold text-[#f0a08c]">{fmtMoney(summary.expense)}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="card mt-4 p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <PiggyBank size={16} className="text-primary" />
+            <h2 className="text-[14px] font-semibold">本月预算</h2>
+          </div>
+          <Link to="/budget" className="flex items-center text-[12px] text-muted">
+            {totalBudget > 0 ? '调整' : '去设置'}
+            <ChevronRight size={14} />
+          </Link>
+        </div>
+
+        {totalBudget > 0 ? (
+          <>
+            <div className="mt-3 flex items-baseline justify-between">
+              <p className="num text-[13px] text-muted">
+                已用 {fmtMoney(summary.expense)} / {fmtMoney(totalBudget)}
+              </p>
+              <p className={`num text-[12.5px] font-semibold ${remain < 0 ? 'text-expense' : 'text-primary'}`}>
+                {remain < 0 ? `超支 ${fmtMoney(Math.abs(remain))}` : `剩余 ${fmtMoney(remain)}`}
+              </p>
+            </div>
+            <div className="mt-2.5">
+              <ProgressBar value={summary.expense} max={totalBudget} color={remain < 0 ? '#df5a3f' : '#0f7a63'} />
+            </div>
+            <p className="mt-1.5 text-[11px] text-muted">已使用 {used}%</p>
+          </>
+        ) : (
+          <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+            还没有设置本月预算，设一个目标更容易控制开销。
+          </p>
+        )}
+      </section>
+
+      <section className="card mt-4 p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[14px] font-semibold">支出构成</h2>
+          <Link to="/transactions" className="flex items-center text-[12px] text-muted">
+            明细
+            <ChevronRight size={14} />
+          </Link>
+        </div>
+
+        {summary.slices.length === 0 ? (
+          <div className="py-8 text-center">
+            <Sparkles size={20} className="mx-auto text-[#c9cdc6]" />
+            <p className="mt-2 text-[12.5px] text-muted">本月还没有支出记录</p>
+          </div>
+        ) : (
+          <div className="mt-4 flex items-center gap-5">
+            <DonutChart slices={summary.slices} total={summary.expense} />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              {summary.slices.slice(0, 4).map((slice) => (
+                <div key={slice.name} className="flex items-center gap-2">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ background: slice.color }}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[12px] text-muted">{slice.name}</span>
+                  <span className="num text-[12px] font-semibold">{fmtMoney(slice.value)}</span>
+                </div>
+              ))}
+              {summary.slices.length > 4 && (
+                <p className="text-[11px] text-muted">等 {summary.slices.length} 个分类</p>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="card mt-4 p-5">
+        <div className="mb-1 flex items-center justify-between">
+          <h2 className="text-[14px] font-semibold">最近记录</h2>
+          <Link to="/transactions" className="flex items-center text-[12px] text-muted">
+            全部
+            <ChevronRight size={14} />
+          </Link>
+        </div>
+
+        {transactions.length === 0 ? (
+          <div className="py-8 text-center">
+            <ReceiptText size={22} className="mx-auto text-[#c9cdc6]" />
+            <p className="mt-2 text-[12.5px] text-muted">点击下方「记一笔」开始记录</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-line/70">
+            {transactions.slice(0, 5).map((tx) => (
+              <TransactionItem key={tx.id} tx={tx} />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
