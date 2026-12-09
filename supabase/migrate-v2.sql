@@ -420,7 +420,7 @@ begin
 end;
 $$;
 
--- 邀请已注册用户加入账本（只读 viewer）
+-- 邀请已注册用户加入账本（双向只读：对方看我的，我也能只读看对方的主账本）
 create or replace function public.invite_to_ledger(p_ledger_id uuid, p_email text)
 returns text
 language plpgsql
@@ -443,9 +443,23 @@ begin
     raise exception '该邮箱还没有注册小账本，请先让对方注册';
   end if;
 
+  -- 对方以只读身份加入我的账本
   insert into public.ledger_members (ledger_id, user_id, role)
   values (p_ledger_id, v_user, 'viewer')
   on conflict (ledger_id, user_id) do nothing;
+
+  -- 我以只读身份加入对方的主账本（对方没有账本时自然跳过）
+  insert into public.ledger_members (ledger_id, user_id, role)
+  select l.id, auth.uid(), 'viewer'
+  from public.ledgers l
+  where l.owner_id = v_user
+    and l.id <> p_ledger_id
+    and not exists (
+      select 1 from public.ledger_members m
+      where m.ledger_id = l.id and m.user_id = auth.uid()
+    )
+  order by l.created_at
+  limit 1;
 
   return 'ok';
 end;

@@ -47,8 +47,9 @@ export default function LedgerPage() {
       return
     }
     setInviteEmail('')
-    setMessage('已加入账本，对方登录后即可查看（只读）')
+    await refresh()
     void loadMembers()
+    setMessage('已互相关联：对方可只读查看你的账本，你也能在下方切换到对方的账本')
   }
 
   const create = async () => {
@@ -128,7 +129,7 @@ export default function LedgerPage() {
             </div>
             <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
               <ShieldCheck size={13} className="mt-0.5 shrink-0" />
-              被邀请的人可以查看这个账本的全部记录，但不能新增、修改或删除。
+              双方互相只读：对方能查看你的账本，你也能在下方「切换账本」查看对方的主账本，都不能修改数据。
             </p>
           </div>
         )}
