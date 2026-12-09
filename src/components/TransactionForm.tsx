@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, ImagePlus, Loader2, ScanLine } from 'lucide-react'
 import { categoriesOf } from '../lib/categories'
 import { today } from '../lib/date'
-import { compressImage, isOcrConfigured, recognizeScreenshot } from '../lib/ocr'
+import { compressImage, isOcrConfigured, ocrMode, recognizeScreenshot } from '../lib/ocr'
 import { sanitizeAmount } from '../lib/money'
 import { supabase } from '../lib/supabase'
 import type { TxType } from '../lib/types'
@@ -132,9 +132,11 @@ export default function TransactionForm({ initial, submitLabel, onSubmit, showOc
               <p className="text-[11.5px] text-muted">
                 {isOcrConfigured
                   ? ocrBusy
-                    ? '正在识别账单，请稍候…'
-                    : '上传微信 / 支付宝账单截图，自动填写'
-                  : '识别服务未配置，请先部署 Cloudflare Worker'}
+                    ? '正在识别，首次使用需加载中文模型…'
+                    : ocrMode === 'remote'
+                      ? '上传微信 / 支付宝账单截图，自动填写'
+                      : '本地离线识别，截图不会上传'
+                  : '识别服务未配置'}
               </p>
             </div>
             {ocrFilled ? (
