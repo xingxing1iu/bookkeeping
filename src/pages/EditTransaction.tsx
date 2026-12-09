@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Trash2 } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import TransactionForm, { type TxFormValues } from '../components/TransactionForm'
+import { useLedger } from '../context/LedgerContext'
 import { supabase } from '../lib/supabase'
 import type { Transaction } from '../lib/types'
 
 export default function EditTransaction() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { canEdit } = useLedger()
   const [transaction, setTransaction] = useState<Transaction | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -54,6 +56,8 @@ export default function EditTransaction() {
     }
     navigate('/', { replace: true })
   }
+
+  if (!canEdit) return <Navigate to="/" replace />
 
   if (loading) {
     return (

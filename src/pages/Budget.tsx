@@ -4,6 +4,7 @@ import MonthSwitcher from '../components/MonthSwitcher'
 import PageHeader from '../components/PageHeader'
 import { ProgressBar } from '../components/Charts'
 import { useAuth } from '../context/AuthContext'
+import { useLedger } from '../context/LedgerContext'
 import { EXPENSE_CATEGORIES } from '../lib/categories'
 import { currentMonthKey, monthRange } from '../lib/date'
 import { fmtMoney, sanitizeAmount } from '../lib/money'
@@ -12,6 +13,8 @@ import type { Budget, Transaction } from '../lib/types'
 
 export default function BudgetPage() {
   const { session } = useAuth()
+  const { current, canEdit } = useLedger()
+  const ledgerId = current?.id ?? null
   const [month, setMonth] = useState(currentMonthKey())
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState<Budget[]>([])
@@ -22,16 +25,18 @@ export default function BudgetPage() {
   const [toast, setToast] = useState(false)
 
   useEffect(() => {
+    if (!ledgerId) return
     let active = true
     setLoading(true)
     setError(null)
     const { start, end } = monthRange(month)
 
     Promise.all([
-      supabase.from('budgets').select('*').eq('month', month),
+      supabase.from('budgets').select('*').eq('ledger_id', ledgerId).eq('month', month),
       supabase
         .from('transactions')
         .select('*')
+        .eq('ledger_id', ledgerId)
         .eq('type', 'expense')
         .gte('occurred_at', start)
         .lte('occurred_at', end),
@@ -64,7 +69,7 @@ export default function BudgetPage() {
     return () => {
       active = false
     }
-  }, [month])
+  }, [month, ledgerId])
 
   const totalDraft = Number(draft[''] ?? 0)
   const totalSpent = useMemo(
@@ -78,7 +83,7 @@ export default function BudgetPage() {
   }
 
   const save = async () => {
-    if (!session) {
+    if (!session || !ledgerId) {
       setError('登录状态已过期，请重新登录')
       return
     }
@@ -88,7 +93,7 @@ export default function BudgetPage() {
     const rows = Object.entries(draft)
       .map(([category, raw]) => ({ category, amount: Number(raw) }))
       .filter((row) => Number.isFinite(row.amount) && row.amount > 0)
-      .map((row) => ({ ...row, user_id: session.user.id, month }))
+      .map((row) => ({ ...row, user_id: session.user.id, ledger_id: ledgerId, month }))
 
     const keep = new Set(rows.map((row) => row.category))
     const staleIds = saved.filter((row) => !keep.has(row.category)).map((row) => row.id)
@@ -105,7 +110,7 @@ export default function BudgetPage() {
     if (rows.length > 0) {
       const { error: upsertError } = await supabase
         .from('budgets')
-        .upsert(rows, { onConflict: 'user_id,month,category' })
+        .upsert(rows, { onConflict: 'ledger_id,month,category' })
       if (upsertError) {
         setError(upsertError.message)
         setSaving(false)
@@ -113,7 +118,7 @@ export default function BudgetPage() {
       }
     }
 
-    const { data } = await supabase.from('budgets').select('*').eq('month', month)
+    const { data } = await supabase.from('budgets').select('*').eq('ledger_id', ledgerId).eq('month', month)
     setSaved((data ?? []) as Budget[])
     setSaving(false)
     setToast(true)
@@ -146,10 +151,11 @@ export default function BudgetPage() {
               <input
                 value={draft[''] ?? ''}
                 onChange={(e) => update('', e.target.value)}
+                disabled={!canEdit}
                 inputMode="decimal"
                 placeholder="0.00"
                 aria-label="本月总预算"
-                className="num w-full bg-transparent text-[30px] font-semibold tracking-tight outline-none placeholder:text-[#d7d9d3]"
+                className="num w-full bg-transparent text-[30px] font-semibold tracking-tight outline-none placeholder:text-[#d7d9d3] disabled:text-ink"
               />
             </div>
             {totalDraft > 0 && (
@@ -199,6 +205,7 @@ export default function BudgetPage() {
                         <input
                           value={value}
                           onChange={(e) => update(category.name, e.target.value)}
+                          disabled={!canEdit}
                           inputMode="decimal"
                           placeholder="0"
                           aria-label={`${category.name}预算`}
@@ -224,14 +231,20 @@ export default function BudgetPage() {
 
           {error && <p className="mt-3 text-[12.5px] text-expense">{error}</p>}
 
-          <button type="button" onClick={save} disabled={saving} className="btn-primary mt-5">
-            {saving ? (
-              <Loader2 size={17} className="animate-spin" />
-            ) : toast ? (
-              <Check size={17} />
-            ) : null}
-            {toast ? '已保存' : '保存预算'}
-          </button>
+          {canEdit ? (
+            <button type="button" onClick={save} disabled={saving} className="btn-primary mt-5">
+              {saving ? (
+                <Loader2 size={17} className="animate-spin" />
+              ) : toast ? (
+                <Check size={17} />
+              ) : null}
+              {toast ? '已保存' : '保存预算'}
+            </button>
+          ) : (
+            <p className="mt-4 text-center text-[11.5px] text-muted">
+              当前账本由对方维护，你只能查看预算
+            </p>
+          )}
         </>
       )}
     </div>

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import MonthSwitcher from '../components/MonthSwitcher'
 import PageHeader from '../components/PageHeader'
 import TransactionItem from '../components/TransactionItem'
+import { useLedger } from '../context/LedgerContext'
 import { currentMonthKey, dayLabel, monthRange } from '../lib/date'
 import { fmtMoney } from '../lib/money'
 import { supabase } from '../lib/supabase'
@@ -13,6 +14,8 @@ type Filter = 'all' | 'expense' | 'income'
 
 export default function Transactions() {
   const navigate = useNavigate()
+  const { current, canEdit } = useLedger()
+  const ledgerId = current?.id ?? null
   const [month, setMonth] = useState(currentMonthKey())
   const [filter, setFilter] = useState<Filter>('all')
   const [transactions, setTransactions] = useState<Transaction[]>([])
@@ -20,6 +23,7 @@ export default function Transactions() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!ledgerId) return
     let active = true
     setLoading(true)
     setError(null)
@@ -28,6 +32,7 @@ export default function Transactions() {
     supabase
       .from('transactions')
       .select('*')
+      .eq('ledger_id', ledgerId)
       .gte('occurred_at', start)
       .lte('occurred_at', end)
       .order('occurred_at', { ascending: false })
@@ -42,7 +47,7 @@ export default function Transactions() {
     return () => {
       active = false
     }
-  }, [month])
+  }, [month, ledgerId])
 
   const totals = useMemo(() => {
     let expense = 0
@@ -72,14 +77,16 @@ export default function Transactions() {
         subtitle="每一笔都算数"
         right={
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/import')}
-              className="flex h-9 items-center gap-1 rounded-full border border-line/80 bg-white px-3 text-[12px] text-muted transition active:bg-black/5"
-            >
-              <FileUp size={14} />
-              导入
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => navigate('/import')}
+                className="flex h-9 items-center gap-1 rounded-full border border-line/80 bg-white px-3 text-[12px] text-muted transition active:bg-black/5"
+              >
+                <FileUp size={14} />
+                导入
+              </button>
+            )}
             <MonthSwitcher value={month} onChange={setMonth} />
           </div>
         }
@@ -125,7 +132,9 @@ export default function Transactions() {
         <div className="card px-5 py-14 text-center">
           <ReceiptText size={26} className="mx-auto text-[#c9cdc6]" />
           <p className="mt-3 text-[13px] font-medium">这个月还没有记录</p>
-          <p className="mt-1 text-[12px] text-muted">点底部的「记一笔」开始吧</p>
+          <p className="mt-1 text-[12px] text-muted">
+            {canEdit ? '点底部的「记一笔」开始吧' : '当前账本由对方维护，你只能查看'}
+          </p>
         </div>
       ) : (
         <div className="space-y-5">

@@ -1,14 +1,16 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { AlertCircle, CheckCircle2, FileUp, Loader2 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/AuthContext'
+import { useLedger } from '../context/LedgerContext'
 import { parseBillFile, type ParseResult } from '../lib/billImport'
 import { fmtMoney } from '../lib/money'
 import { supabase } from '../lib/supabase'
 
 export default function ImportBills() {
   const { session } = useAuth()
+  const { current, canEdit } = useLedger()
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
   const [result, setResult] = useState<ParseResult | null>(null)
@@ -28,6 +30,8 @@ export default function ImportBills() {
     }
     return { expense, income }
   }, [result])
+
+  if (!current || !canEdit) return <Navigate to="/" replace />
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -51,7 +55,7 @@ export default function ImportBills() {
   }
 
   const importAll = async () => {
-    if (!result || !session) return
+    if (!result || !session || !current) return
     setImporting(true)
     setError(null)
 
@@ -59,9 +63,11 @@ export default function ImportBills() {
       const { count: before } = await supabase
         .from('transactions')
         .select('*', { count: 'exact', head: true })
+        .eq('ledger_id', current.id)
 
       const rows = result.items.map((item) => ({
         user_id: session.user.id,
+        ledger_id: current.id,
         type: item.type,
         amount: item.amount,
         category: item.category,
@@ -84,6 +90,7 @@ export default function ImportBills() {
       const { count: after } = await supabase
         .from('transactions')
         .select('*', { count: 'exact', head: true })
+        .eq('ledger_id', current.id)
 
       setImported(Math.max(0, (after ?? 0) - (before ?? 0)))
       setResult(null)

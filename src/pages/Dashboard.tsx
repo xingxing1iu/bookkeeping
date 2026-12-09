@@ -1,14 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Loader2, PiggyBank, ReceiptText, Sparkles } from 'lucide-react'
+import {
+  ChevronRight,
+  CreditCard as CreditCardIcon,
+  Loader2,
+  PiggyBank,
+  ReceiptText,
+  Sparkles,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { DonutChart, ProgressBar } from '../components/Charts'
 import MonthSwitcher from '../components/MonthSwitcher'
 import TransactionItem from '../components/TransactionItem'
+import { useLedger } from '../context/LedgerContext'
 import { categoryOf } from '../lib/categories'
 import { currentMonthKey, monthRange } from '../lib/date'
 import { fmtMoney, percent } from '../lib/money'
+import { sendNotification } from '../lib/notify'
+import { dueLabel, nextDueDate } from '../lib/reminders'
 import { supabase } from '../lib/supabase'
-import type { Budget, Transaction } from '../lib/types'
+import type { Budget, CreditCard, Transaction } from '../lib/types'
 
 function greeting() {
   const hour = new Date().getHours()
@@ -20,13 +30,17 @@ function greeting() {
 }
 
 export default function Dashboard() {
+  const { current } = useLedger()
+  const ledgerId = current?.id ?? null
   const [month, setMonth] = useState(currentMonthKey())
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [budgets, setBudgets] = useState<Budget[]>([])
+  const [cards, setCards] = useState<CreditCard[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!ledgerId) return
     let active = true
     setLoading(true)
     setError(null)
@@ -36,18 +50,21 @@ export default function Dashboard() {
       supabase
         .from('transactions')
         .select('*')
+        .eq('ledger_id', ledgerId)
         .gte('occurred_at', start)
         .lte('occurred_at', end)
         .order('occurred_at', { ascending: false })
         .order('created_at', { ascending: false }),
-      supabase.from('budgets').select('*').eq('month', month),
-    ]).then(([txRes, budgetRes]) => {
+      supabase.from('budgets').select('*').eq('ledger_id', ledgerId).eq('month', month),
+      supabase.from('credit_cards').select('*').eq('ledger_id', ledgerId).eq('active', true),
+    ]).then(([txRes, budgetRes, cardRes]) => {
       if (!active) return
-      if (txRes.error || budgetRes.error) {
-        setError((txRes.error ?? budgetRes.error)?.message ?? '加载失败')
+      if (txRes.error || budgetRes.error || cardRes.error) {
+        setError((txRes.error ?? budgetRes.error ?? cardRes.error)?.message ?? '加载失败')
       } else {
         setTransactions((txRes.data ?? []) as Transaction[])
         setBudgets((budgetRes.data ?? []) as Budget[])
+        setCards((cardRes.data ?? []) as CreditCard[])
       }
       setLoading(false)
     })
@@ -55,7 +72,7 @@ export default function Dashboard() {
     return () => {
       active = false
     }
-  }, [month])
+  }, [month, ledgerId])
 
   const summary = useMemo(() => {
     let expense = 0
@@ -79,6 +96,40 @@ export default function Dashboard() {
     return { expense, income, balance: income - expense, slices }
   }, [transactions])
 
+  const soonCards = useMemo(
+    () =>
+      cards
+        .map((card) => ({ card, due: nextDueDate(card.due_day) }))
+        .filter((item) => item.due.days <= 7)
+        .sort((a, b) => a.due.days - b.due.days),
+    [cards],
+  )
+
+  // 打开应用时对 3 天内到期的卡片发一次本地通知
+  useEffect(() => {
+    for (const item of soonCards) {
+      if (item.due.days > 3) continue
+      const key = `bookkeeping.notified.${item.card.id}.${item.due.date}`
+      try {
+        if (localStorage.getItem(key)) continue
+      } catch {
+        continue
+      }
+      sendNotification(
+        '信用卡还款提醒',
+        `${item.card.name} · ${dueLabel(item.due.days)}（${item.due.date}）`,
+        key,
+      )
+      try {
+        localStorage.setItem(key, '1')
+      } catch {
+        // 忽略
+      }
+    }
+  }, [soonCards])
+
+  if (!current) return null
+
   const totalBudget = Number(budgets.find((b) => b.category === '')?.amount ?? 0)
   const remain = totalBudget - summary.expense
   const used = percent(summary.expense, totalBudget)
@@ -94,8 +145,11 @@ export default function Dashboard() {
   return (
     <div className="animate-fade-up">
       <header className="mb-5 flex items-start justify-between">
-        <div>
-          <p className="text-[11.5px] font-medium tracking-wide text-muted">小账本</p>
+        <div className="min-w-0">
+          <p className="truncate text-[11.5px] font-medium tracking-wide text-muted">
+            {current.name}
+            {current.role === 'viewer' && ' · 只读'}
+          </p>
           <h1 className="mt-1 text-[23px] font-semibold tracking-tight">{greeting()}</h1>
         </div>
         <MonthSwitcher value={month} onChange={setMonth} />
@@ -129,6 +183,38 @@ export default function Dashboard() {
         </div>
       </section>
 
+      {soonCards.length > 0 && (
+        <section className="card mt-4 p-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CreditCardIcon size={16} className="text-primary" />
+              <h2 className="text-[14px] font-semibold">还款提醒</h2>
+            </div>
+            <Link to="/cards" className="flex items-center text-[12px] text-muted">
+              管理
+              <ChevronRight size={14} />
+            </Link>
+          </div>
+          <div className="mt-2 divide-y divide-line/70">
+            {soonCards.map(({ card, due }) => (
+              <div key={card.id} className="flex items-center gap-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] font-medium">{card.name}</p>
+                  <p className="num mt-0.5 text-[11.5px] text-muted">还款日 {due.date}</p>
+                </div>
+                <span
+                  className={`chip ${
+                    due.days <= 3 ? 'bg-expense/10 text-expense' : 'bg-primary/10 text-primary'
+                  }`}
+                >
+                  {dueLabel(due.days)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="card mt-4 p-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -136,7 +222,7 @@ export default function Dashboard() {
             <h2 className="text-[14px] font-semibold">本月预算</h2>
           </div>
           <Link to="/budget" className="flex items-center text-[12px] text-muted">
-            {totalBudget > 0 ? '调整' : '去设置'}
+            {totalBudget > 0 ? '查看' : '去设置'}
             <ChevronRight size={14} />
           </Link>
         </div>
@@ -158,7 +244,9 @@ export default function Dashboard() {
           </>
         ) : (
           <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
-            还没有设置本月预算，设一个目标更容易控制开销。
+            {current.role === 'owner'
+              ? '还没有设置本月预算，设一个目标更容易控制开销。'
+              : '对方还没有设置本月预算。'}
           </p>
         )}
       </section>
@@ -211,7 +299,9 @@ export default function Dashboard() {
         {transactions.length === 0 ? (
           <div className="py-8 text-center">
             <ReceiptText size={22} className="mx-auto text-[#c9cdc6]" />
-            <p className="mt-2 text-[12.5px] text-muted">点击下方「记一笔」开始记录</p>
+            <p className="mt-2 text-[12.5px] text-muted">
+              {current.role === 'owner' ? '点击下方「记一笔」开始记录' : '这个账本还没有记录'}
+            </p>
           </div>
         ) : (
           <div className="divide-y divide-line/70">

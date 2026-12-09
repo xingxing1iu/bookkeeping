@@ -1,9 +1,21 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, LogOut, ScanLine, Database, FileUp, ReceiptText } from 'lucide-react'
+import {
+  ChevronRight,
+  CreditCard,
+  Database,
+  FileUp,
+  HandCoins,
+  LogOut,
+  Repeat,
+  ScanLine,
+  ReceiptText,
+  Users,
+} from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import InstallApp from '../components/InstallApp'
 import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/AuthContext'
+import { useLedger } from '../context/LedgerContext'
 import { isOcrConfigured } from '../lib/ocr'
 import { supabase } from '../lib/supabase'
 
@@ -18,16 +30,19 @@ function StatusDot({ ok }: { ok: boolean }) {
 
 export default function Profile() {
   const { session, signOut } = useAuth()
+  const { current, canEdit } = useLedger()
   const navigate = useNavigate()
   const [count, setCount] = useState<number | null>(null)
   const [signingOut, setSigningOut] = useState(false)
 
   useEffect(() => {
+    if (!current) return
     supabase
       .from('transactions')
       .select('*', { count: 'exact', head: true })
+      .eq('ledger_id', current.id)
       .then(({ count: total }) => setCount(total ?? 0))
-  }, [])
+  }, [current])
 
   const email = session?.user.email ?? ''
   const joined = session?.user.created_at
@@ -54,10 +69,65 @@ export default function Profile() {
         </div>
       </section>
 
+      <section className="card mt-4 px-5 py-4">
+        <button
+          type="button"
+          onClick={() => navigate('/ledger')}
+          className="flex w-full items-center gap-3 text-left"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Users size={17} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13.5px] font-medium">当前账本 · {current?.name ?? '—'}</p>
+            <p className="mt-0.5 text-[11.5px] text-muted">
+              {canEdit ? '我是创建者，可编辑并邀请家人' : '共享账本 · 只读查看'}
+            </p>
+          </div>
+          <ChevronRight size={15} className="text-[#c9cdc6]" />
+        </button>
+      </section>
+
       <section className="card mt-4 divide-y divide-line/70 px-5">
+        <button
+          type="button"
+          onClick={() => navigate('/recurring')}
+          className="flex w-full items-center gap-3 py-4 text-left"
+        >
+          <Repeat size={17} className="text-muted" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px]">固定收支</p>
+            <p className="mt-0.5 text-[11px] text-muted">房租、会员、工资每月自动记账</p>
+          </div>
+          <ChevronRight size={15} className="text-[#c9cdc6]" />
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/debts')}
+          className="flex w-full items-center gap-3 py-4 text-left"
+        >
+          <HandCoins size={17} className="text-muted" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px]">借还台账</p>
+            <p className="mt-0.5 text-[11px] text-muted">谁欠我钱、我欠谁钱，不计入收支</p>
+          </div>
+          <ChevronRight size={15} className="text-[#c9cdc6]" />
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/cards')}
+          className="flex w-full items-center gap-3 py-4 text-left"
+        >
+          <CreditCard size={17} className="text-muted" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px]">信用卡还款日</p>
+            <p className="mt-0.5 text-[11px] text-muted">到期提醒，支持浏览器通知</p>
+          </div>
+          <ChevronRight size={15} className="text-[#c9cdc6]" />
+        </button>
         <div className="flex items-center gap-3 py-4">
           <ReceiptText size={17} className="text-muted" />
-          <span className="flex-1 text-[13.5px]">累计记账</span>
+          <span className="flex-1 text-[13.5px]">本账本累计记账</span>
           <span className="num text-[13.5px] font-semibold">{count === null ? '—' : `${count} 笔`}</span>
         </div>
         <div className="flex items-center gap-3 py-4">
@@ -66,15 +136,17 @@ export default function Profile() {
           <StatusDot ok={isOcrConfigured} />
           <span className="text-[12px] text-muted">{isOcrConfigured ? '已配置' : '未配置'}</span>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/import')}
-          className="flex w-full items-center gap-3 py-4 text-left"
-        >
-          <FileUp size={17} className="text-muted" />
-          <span className="flex-1 text-[13.5px]">导入微信/支付宝账单</span>
-          <ChevronRight size={15} className="text-[#c9cdc6]" />
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => navigate('/import')}
+            className="flex w-full items-center gap-3 py-4 text-left"
+          >
+            <FileUp size={17} className="text-muted" />
+            <span className="flex-1 text-[13.5px]">导入微信/支付宝账单</span>
+            <ChevronRight size={15} className="text-[#c9cdc6]" />
+          </button>
+        )}
         <div className="flex items-center gap-3 py-4">
           <Database size={17} className="text-muted" />
           <span className="flex-1 text-[13.5px]">数据存储</span>
@@ -96,7 +168,7 @@ export default function Profile() {
       </button>
 
       <p className="mt-8 text-center text-[10.5px] leading-relaxed text-muted">
-        小账本 v1.0 · 数据仅存储在你自己的 Supabase 项目中
+        小账本 v1.1 · 数据仅存储在你自己的 Supabase 项目中
       </p>
     </div>
   )

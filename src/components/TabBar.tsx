@@ -1,5 +1,6 @@
 import { Home, PiggyBank, Plus, ReceiptText, User } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { useLedger } from '../context/LedgerContext'
 
 const items = [
   { to: '/', label: '首页', icon: Home, end: true },
@@ -10,10 +11,18 @@ const items = [
 ]
 
 export default function TabBar() {
+  const { canEdit } = useLedger()
+  // 只读账本不显示「记一笔」入口
+  const visible = canEdit ? items : items.filter((item) => item.to !== '/new')
+
   return (
     <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line/80 bg-paper/90 backdrop-blur-xl">
-      <div className="grid grid-cols-5 px-1.5 pb-[max(8px,env(safe-area-inset-bottom))] pt-2">
-        {items.map((item) => {
+      <div
+        className={`grid px-1.5 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 ${
+          canEdit ? 'grid-cols-5' : 'grid-cols-4'
+        }`}
+      >
+        {visible.map((item) => {
           const Icon = item.icon
           return (
             <NavLink

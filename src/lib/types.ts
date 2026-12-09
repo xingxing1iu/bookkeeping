@@ -3,6 +3,7 @@ export type TxType = 'expense' | 'income'
 export interface Transaction {
   id: string
   user_id: string
+  ledger_id: string
   type: TxType
   amount: number
   category: string
@@ -16,6 +17,7 @@ export interface Transaction {
 export interface Budget {
   id: string
   user_id: string
+  ledger_id: string
   month: string
   category: string
   amount: number
@@ -28,4 +30,65 @@ export interface OcrResult {
   category: string
   note: string
   occurred_at: string
+}
+
+export type LedgerRole = 'owner' | 'viewer'
+
+export interface Ledger {
+  id: string
+  name: string
+  owner_id: string
+  created_at: string
+}
+
+export interface LedgerWithRole extends Ledger {
+  role: LedgerRole
+}
+
+export interface LedgerMember {
+  user_id: string
+  email: string
+  role: LedgerRole
+  created_at: string
+}
+
+/** 固定收支：每月 day_of_month 自动记一笔 */
+export interface RecurringRule {
+  id: string
+  ledger_id: string
+  type: TxType
+  amount: number
+  category: string
+  note: string | null
+  day_of_month: number
+  active: boolean
+  created_by: string
+  created_at: string
+}
+
+/** lend = 谁欠我，borrow = 我欠谁；不计入收支统计 */
+export type DebtDirection = 'lend' | 'borrow'
+
+export interface Debt {
+  id: string
+  ledger_id: string
+  direction: DebtDirection
+  counterparty: string
+  amount: number
+  paid_amount: number
+  due_date: string | null
+  note: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface CreditCard {
+  id: string
+  ledger_id: string
+  name: string
+  bill_day: number
+  due_day: number
+  active: boolean
+  created_by: string
+  created_at: string
 }
