@@ -15,7 +15,7 @@ import { useLedger } from '../context/LedgerContext'
 import { categoryOf } from '../lib/categories'
 import { currentMonthKey, monthRange } from '../lib/date'
 import { fmtMoney, percent } from '../lib/money'
-import { sendNotification } from '../lib/notify'
+import { sendNotification, notifyPermission } from '../lib/notify'
 import { dueLabel, nextDueDate } from '../lib/reminders'
 import { supabase } from '../lib/supabase'
 import type { Budget, CreditCard, Transaction } from '../lib/types'
@@ -107,6 +107,7 @@ export default function Dashboard() {
 
   // 打开应用时对 3 天内到期的卡片发一次本地通知
   useEffect(() => {
+    if (notifyPermission() !== 'granted') return
     for (const item of soonCards) {
       if (item.due.days > 3) continue
       const key = `bookkeeping.notified.${item.card.id}.${item.due.date}`
