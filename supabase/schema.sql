@@ -465,6 +465,44 @@ begin
 end;
 $$;
 
+-- 同步家人账本：把我邀请过的成员的主账本，以只读身份并入我的可访问账本
+create or replace function public.sync_family_ledgers()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_added int := 0;
+  member record;
+begin
+  for member in
+    select distinct m.user_id
+    from public.ledger_members m
+    join public.ledgers l on l.id = m.ledger_id
+    where l.owner_id = auth.uid()
+      and m.user_id <> auth.uid()
+  loop
+    insert into public.ledger_members (ledger_id, user_id, role)
+    select l2.id, auth.uid(), 'viewer'
+    from public.ledgers l2
+    where l2.owner_id = member.user_id
+      and not exists (
+        select 1 from public.ledger_members x
+        where x.ledger_id = l2.id and x.user_id = auth.uid()
+      )
+    order by l2.created_at
+    limit 1;
+
+    if found then
+      v_added := v_added + 1;
+    end if;
+  end loop;
+
+  return v_added;
+end;
+$$;
+
 -- 成员列表（带邮箱）
 create or replace function public.list_ledger_members(p_ledger_id uuid)
 returns table (user_id uuid, email text, role text, created_at timestamptz)
@@ -541,5 +579,6 @@ $$;
 grant execute on function public.ensure_my_ledger() to authenticated;
 grant execute on function public.create_ledger(text) to authenticated;
 grant execute on function public.invite_to_ledger(uuid, text) to authenticated;
+grant execute on function public.sync_family_ledgers() to authenticated;
 grant execute on function public.list_ledger_members(uuid) to authenticated;
 grant execute on function public.generate_recurring(uuid) to authenticated;

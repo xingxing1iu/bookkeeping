@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Loader2, Plus, ShieldCheck, Users } from 'lucide-react'
+import { Check, Loader2, Plus, RefreshCw, ShieldCheck, Users } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import { useLedger } from '../context/LedgerContext'
 import { supabase } from '../lib/supabase'
@@ -11,6 +11,7 @@ export default function LedgerPage() {
   const [membersLoading, setMembersLoading] = useState(true)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviting, setInviting] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const [newName, setNewName] = useState('')
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -50,6 +51,30 @@ export default function LedgerPage() {
     await refresh()
     void loadMembers()
     setMessage('已互相关联：对方可只读查看你的账本，你也能在下方切换到对方的账本')
+  }
+
+  const syncFamily = async () => {
+    setSyncing(true)
+    setError(null)
+    setMessage(null)
+    const { data, error: err } = await supabase.rpc('sync_family_ledgers')
+    if (err) {
+      setSyncing(false)
+      setError(
+        err.code === 'PGRST202' || /find the function/i.test(err.message)
+          ? '数据库还没有更新，请先在 Supabase SQL Editor 重新执行 supabase/migrate-v2.sql'
+          : err.message,
+      )
+      return
+    }
+    await refresh()
+    setSyncing(false)
+    const added = Number(data) || 0
+    setMessage(
+      added > 0
+        ? `已关联 ${added} 个家人账本，可在下方「切换账本」查看`
+        : '没有新的家人账本；请确认对方已注册并至少登录过一次小账本',
+    )
   }
 
   const create = async () => {
@@ -131,6 +156,15 @@ export default function LedgerPage() {
               <ShieldCheck size={13} className="mt-0.5 shrink-0" />
               双方互相只读：对方能查看你的账本，你也能在下方「切换账本」查看对方的主账本，都不能修改数据。
             </p>
+            <button
+              type="button"
+              onClick={syncFamily}
+              disabled={syncing}
+              className="btn-ghost mt-3 w-full !py-2.5 text-[13px]"
+            >
+              {syncing ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
+              同步家人账本
+            </button>
           </div>
         )}
 

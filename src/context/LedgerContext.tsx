@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { pad } from '../lib/date'
+import { pad, today } from '../lib/date'
 import { supabase } from '../lib/supabase'
 import type { Ledger, LedgerRole, LedgerWithRole } from '../lib/types'
 import { useAuth } from './AuthContext'
@@ -143,6 +143,27 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       }
     })
   }, [current])
+
+  // 自动同步家人账本（每天一次）：把我邀请过的人的主账本并入可切换列表
+  useEffect(() => {
+    if (loading || !userId) return
+    if (!ledgers.some((item) => item.role === 'owner')) return
+    const key = `bookkeeping.familySync.${userId}.${today()}`
+    try {
+      if (localStorage.getItem(key)) return
+    } catch {
+      return
+    }
+    supabase.rpc('sync_family_ledgers').then(({ data, error: rpcError }) => {
+      if (rpcError) return
+      try {
+        localStorage.setItem(key, '1')
+      } catch {
+        // 忽略
+      }
+      if (Number(data) > 0) void load()
+    })
+  }, [loading, ledgers, userId, load])
 
   const value: LedgerValue = {
     ledgers,
