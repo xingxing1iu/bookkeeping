@@ -12,11 +12,16 @@ create table if not exists public.transactions (
   category text not null,
   note text,
   occurred_at date not null default current_date,
+  external_id text,
   created_at timestamptz not null default now()
 );
 
 create index if not exists transactions_user_date_idx
   on public.transactions (user_id, occurred_at desc);
+
+-- 导入账单去重：同一用户下交易单号唯一（NULL 不参与冲突）
+create unique index if not exists transactions_user_external_idx
+  on public.transactions (user_id, external_id);
 
 -- 预算：category = '' 表示当月总预算，其余为分类预算
 create table if not exists public.budgets (

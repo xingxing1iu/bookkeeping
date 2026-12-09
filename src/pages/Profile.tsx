@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, LogOut, ScanLine, Database, ReceiptText } from 'lucide-react'
+import { ChevronRight, LogOut, ScanLine, Database, FileUp, ReceiptText } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import InstallApp from '../components/InstallApp'
 import PageHeader from '../components/PageHeader'
@@ -66,6 +66,15 @@ export default function Profile() {
           <StatusDot ok={isOcrConfigured} />
           <span className="text-[12px] text-muted">{isOcrConfigured ? '已配置' : '未配置'}</span>
         </div>
+        <button
+          type="button"
+          onClick={() => navigate('/import')}
+          className="flex w-full items-center gap-3 py-4 text-left"
+        >
+          <FileUp size={17} className="text-muted" />
+          <span className="flex-1 text-[13.5px]">导入微信/支付宝账单</span>
+          <ChevronRight size={15} className="text-[#c9cdc6]" />
+        </button>
         <div className="flex items-center gap-3 py-4">
           <Database size={17} className="text-muted" />
           <span className="flex-1 text-[13.5px]">数据存储</span>

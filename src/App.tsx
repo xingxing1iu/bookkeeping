@@ -7,6 +7,7 @@ import Auth from './pages/Auth'
 import BudgetPage from './pages/Budget'
 import Dashboard from './pages/Dashboard'
 import EditTransaction from './pages/EditTransaction'
+import ImportBills from './pages/ImportBills'
 import Profile from './pages/Profile'
 import Setup from './pages/Setup'
 import Transactions from './pages/Transactions'
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/new" element={<AddTransaction />} />
             <Route path="/edit/:id" element={<EditTransaction />} />
             <Route path="/budget" element={<BudgetPage />} />
+            <Route path="/import" element={<ImportBills />} />
             <Route path="/profile" element={<Profile />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

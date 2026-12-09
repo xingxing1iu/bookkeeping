@@ -9,6 +9,7 @@ export interface Transaction {
   note: string | null
   occurred_at: string
   created_at: string
+  external_id?: string | null
 }
 
 /** category 为空字符串时代表「本月总预算」 */

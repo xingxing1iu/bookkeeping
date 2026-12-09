@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Loader2, ReceiptText } from 'lucide-react'
+import { FileUp, Loader2, ReceiptText } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import MonthSwitcher from '../components/MonthSwitcher'
 import PageHeader from '../components/PageHeader'
 import TransactionItem from '../components/TransactionItem'
@@ -11,6 +12,7 @@ import type { Transaction } from '../lib/types'
 type Filter = 'all' | 'expense' | 'income'
 
 export default function Transactions() {
+  const navigate = useNavigate()
   const [month, setMonth] = useState(currentMonthKey())
   const [filter, setFilter] = useState<Filter>('all')
   const [transactions, setTransactions] = useState<Transaction[]>([])
@@ -65,7 +67,23 @@ export default function Transactions() {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader title="明细" subtitle="每一笔都算数" right={<MonthSwitcher value={month} onChange={setMonth} />} />
+      <PageHeader
+        title="明细"
+        subtitle="每一笔都算数"
+        right={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/import')}
+              className="flex h-9 items-center gap-1 rounded-full border border-line/80 bg-white px-3 text-[12px] text-muted transition active:bg-black/5"
+            >
+              <FileUp size={14} />
+              导入
+            </button>
+            <MonthSwitcher value={month} onChange={setMonth} />
+          </div>
+        }
+      />
 
       <div className="mb-4 flex gap-2">
         {(
