@@ -110,7 +110,7 @@ export default function ImportBills() {
           <h2 className="text-[14px] font-semibold">选择账单文件</h2>
         </div>
         <p className="mt-2 text-[12px] leading-relaxed text-muted">
-          支持微信、支付宝导出的 CSV 或 ZIP 文件。文件只在浏览器内解析，再写入你自己的 Supabase 项目。
+          支持微信、支付宝导出的 CSV 或 ZIP 文件；ZIP 带解压密码时请先解压出 CSV。文件只在浏览器内解析，再写入你自己的 Supabase 项目。
         </p>
         <input
           ref={inputRef}
@@ -226,11 +226,11 @@ export default function ImportBills() {
         <div className="mt-3 space-y-3 text-[12px] leading-relaxed text-muted">
           <p>
             <strong className="text-ink">微信：</strong>
-            我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单 → 用于个人对账，按提示解压后上传 CSV（也可直接上传 ZIP）。
+            我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单 → 用于个人对账，按提示用解压密码解开后上传 CSV。
           </p>
           <p>
             <strong className="text-ink">支付宝：</strong>
-            我的 → 账单 → 右上角 ··· → 开具交易流水证明 → 用于个人对账，填写邮箱后下载 ZIP。
+            我的 → 账单 → 右上角 ··· → 开具交易流水证明 → 用于个人对账，填写邮箱后下载；有解压密码时先解压出 CSV。
           </p>
           <p>重复导入同一份账单不会产生重复记录，会按交易单号自动跳过。</p>
           <p className="text-[11px]">

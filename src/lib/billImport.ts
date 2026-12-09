@@ -63,7 +63,17 @@ async function readText(file: File) {
   const isZip = /\.zip$/i.test(file.name) || (bytes[0] === 0x50 && bytes[1] === 0x4b)
   if (!isZip) return decode(buffer)
 
-  const zip = await JSZip.loadAsync(buffer)
+  let zip: JSZip
+  try {
+    zip = await JSZip.loadAsync(buffer)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    throw new Error(
+      /encrypt/i.test(message)
+        ? '账单压缩包带解压密码，请先解压出 CSV 文件后再上传'
+        : '无法读取压缩包，请解压后上传其中的 CSV 文件',
+    )
+  }
   const csv = Object.values(zip.files).find((entry) => !entry.dir && /\.csv$/i.test(entry.name))
   if (!csv) throw new Error('压缩包里没有找到 CSV 账单文件')
   return decode(await csv.async('arraybuffer'))
