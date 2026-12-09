@@ -25,6 +25,15 @@ create table if not exists public.ledger_members (
 create index if not exists ledger_members_user_idx
   on public.ledger_members (user_id);
 
+-- 共享账本的自定义名称（只影响自己的显示，不改对方账本）
+create table if not exists public.ledger_aliases (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  ledger_id uuid not null references public.ledgers (id) on delete cascade,
+  alias text not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, ledger_id)
+);
+
 -- ============================================================
 -- 2. 旧表挂到账本上
 -- ============================================================
@@ -182,6 +191,23 @@ as $$
   select exists (
     select 1 from public.ledger_members m
     where m.ledger_id = p_ledger and m.user_id = auth.uid()
+  ) or exists (
+    -- 家人关联：我是某个账本的创建者，对方是该账本的只读成员，
+    -- 那么对方的主账本对我只读可见（不复制成员行，查询时计算）
+    select 1
+    from public.ledgers l
+    join public.ledger_members guest
+      on guest.user_id = l.owner_id and guest.role = 'viewer'
+    join public.ledger_members mine
+      on mine.ledger_id = guest.ledger_id and mine.user_id = auth.uid() and mine.role = 'owner'
+    where l.id = p_ledger
+      and l.owner_id <> auth.uid()
+      and l.id = (
+        select l2.id from public.ledgers l2
+        where l2.owner_id = l.owner_id
+        order by l2.created_at
+        limit 1
+      )
   );
 $$;
 
@@ -350,6 +376,25 @@ drop policy if exists credit_cards_delete on public.credit_cards;
 create policy credit_cards_delete on public.credit_cards
   for delete using (public.can_edit_ledger(ledger_id));
 
+-- 账本自定义名称：只能改自己的
+alter table public.ledger_aliases enable row level security;
+
+drop policy if exists ledger_aliases_select on public.ledger_aliases;
+create policy ledger_aliases_select on public.ledger_aliases
+  for select using (user_id = auth.uid());
+
+drop policy if exists ledger_aliases_insert on public.ledger_aliases;
+create policy ledger_aliases_insert on public.ledger_aliases
+  for insert with check (user_id = auth.uid());
+
+drop policy if exists ledger_aliases_update on public.ledger_aliases;
+create policy ledger_aliases_update on public.ledger_aliases
+  for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists ledger_aliases_delete on public.ledger_aliases;
+create policy ledger_aliases_delete on public.ledger_aliases
+  for delete using (user_id = auth.uid());
+
 -- ============================================================
 -- 6. 业务 RPC
 -- ============================================================
@@ -434,7 +479,7 @@ begin
 end;
 $$;
 
--- 邀请已注册用户加入账本（双向只读：对方看我的，我也能只读看对方的主账本）
+-- 邀请已注册用户加入账本（只读 viewer，只存一条关系，可见性靠查询计算）
 create or replace function public.invite_to_ledger(p_ledger_id uuid, p_email text)
 returns text
 language plpgsql
@@ -457,64 +502,68 @@ begin
     raise exception '该邮箱还没有注册小账本，请先让对方注册';
   end if;
 
-  -- 对方以只读身份加入我的账本
   insert into public.ledger_members (ledger_id, user_id, role)
   values (p_ledger_id, v_user, 'viewer')
   on conflict (ledger_id, user_id) do nothing;
-
-  -- 我以只读身份加入对方的主账本（对方没有账本时自然跳过）
-  insert into public.ledger_members (ledger_id, user_id, role)
-  select l.id, auth.uid(), 'viewer'
-  from public.ledgers l
-  where l.owner_id = v_user
-    and l.id <> p_ledger_id
-    and not exists (
-      select 1 from public.ledger_members m
-      where m.ledger_id = l.id and m.user_id = auth.uid()
-    )
-  order by l.created_at
-  limit 1;
 
   return 'ok';
 end;
 $$;
 
--- 同步家人账本：把我邀请过的成员的主账本，以只读身份并入我的可访问账本
-create or replace function public.sync_family_ledgers()
-returns integer
-language plpgsql
+-- 我可访问的账本列表：自己的 / 被邀请的 + 家人的主账本（查询计算，不复制成员行）
+drop function if exists public.sync_family_ledgers();
+
+create or replace function public.list_my_ledgers()
+returns table (id uuid, name text, owner_id uuid, created_at timestamptz, role text)
+language sql
+stable
 security definer
 set search_path = public
 as $$
-declare
-  v_added int := 0;
-  member record;
-begin
-  for member in
-    select distinct m.user_id
+  with mine as (
+    select l.id,
+           coalesce(a.alias, l.name) as name,
+           l.owner_id,
+           l.created_at,
+           m.role
     from public.ledger_members m
     join public.ledgers l on l.id = m.ledger_id
-    where l.owner_id = auth.uid()
-      and m.user_id <> auth.uid()
-  loop
-    insert into public.ledger_members (ledger_id, user_id, role)
-    select l2.id, auth.uid(), 'viewer'
-    from public.ledgers l2
-    where l2.owner_id = member.user_id
+    left join public.ledger_aliases a on a.ledger_id = l.id and a.user_id = auth.uid()
+    where m.user_id = auth.uid()
+  ),
+  family as (
+    select l.id,
+           coalesce(a.alias, l.name) as name,
+           l.owner_id,
+           l.created_at,
+           'viewer'::text as role
+    from public.ledgers l
+    left join public.ledger_aliases a on a.ledger_id = l.id and a.user_id = auth.uid()
+    where l.owner_id <> auth.uid()
+      and l.id = (
+        select l2.id from public.ledgers l2
+        where l2.owner_id = l.owner_id
+        order by l2.created_at
+        limit 1
+      )
+      and exists (
+        select 1
+        from public.ledger_members guest
+        join public.ledger_members me on me.ledger_id = guest.ledger_id
+        where guest.user_id = l.owner_id
+          and guest.role = 'viewer'
+          and me.user_id = auth.uid()
+          and me.role = 'owner'
+      )
       and not exists (
         select 1 from public.ledger_members x
-        where x.ledger_id = l2.id and x.user_id = auth.uid()
+        where x.ledger_id = l.id and x.user_id = auth.uid()
       )
-    order by l2.created_at
-    limit 1;
-
-    if found then
-      v_added := v_added + 1;
-    end if;
-  end loop;
-
-  return v_added;
-end;
+  )
+  select * from mine
+  union all
+  select * from family
+  order by created_at;
 $$;
 
 -- 成员列表（带邮箱）
@@ -593,6 +642,6 @@ $$;
 grant execute on function public.ensure_my_ledger() to authenticated;
 grant execute on function public.create_ledger(text) to authenticated;
 grant execute on function public.invite_to_ledger(uuid, text) to authenticated;
-grant execute on function public.sync_family_ledgers() to authenticated;
+grant execute on function public.list_my_ledgers() to authenticated;
 grant execute on function public.list_ledger_members(uuid) to authenticated;
 grant execute on function public.generate_recurring(uuid) to authenticated;

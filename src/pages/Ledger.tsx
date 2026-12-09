@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Check, Loader2, Plus, RefreshCw, ShieldCheck, Users } from 'lucide-react'
+import { Check, Loader2, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
+import { useAuth } from '../context/AuthContext'
 import { useLedger } from '../context/LedgerContext'
 import { supabase } from '../lib/supabase'
-import type { LedgerMember } from '../lib/types'
+import type { LedgerMember, LedgerWithRole } from '../lib/types'
 
 export default function LedgerPage() {
+  const { session } = useAuth()
   const { ledgers, current, canEdit, switchLedger, refresh } = useLedger()
   const [members, setMembers] = useState<LedgerMember[]>([])
   const [membersLoading, setMembersLoading] = useState(true)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviting, setInviting] = useState(false)
-  const [syncing, setSyncing] = useState(false)
   const [newName, setNewName] = useState('')
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -50,31 +51,59 @@ export default function LedgerPage() {
     setInviteEmail('')
     await refresh()
     void loadMembers()
-    setMessage('已互相关联：对方可只读查看你的账本，你也能在下方切换到对方的账本')
+    setMessage('已关联：对方可只读查看你的账本，你也可以在下方切换到对方的主账本')
   }
 
-  const syncFamily = async () => {
-    setSyncing(true)
+  const rename = async (ledger: LedgerWithRole) => {
+    const tip =
+      ledger.role === 'owner'
+        ? '重命名账本（对方也会看到）'
+        : '给这个共享账本起一个自己看的名字'
+    const input = window.prompt(tip, ledger.name)
+    if (input === null) return
+    const name = input.trim().slice(0, 20)
+    if (!name) return
+
     setError(null)
     setMessage(null)
-    const { data, error: err } = await supabase.rpc('sync_family_ledgers')
-    if (err) {
-      setSyncing(false)
-      setError(
-        err.code === 'PGRST202' || /find the function/i.test(err.message)
-          ? '数据库还没有更新，请先在 Supabase SQL Editor 重新执行 supabase/migrate-v2.sql'
-          : err.message,
+
+    if (ledger.role === 'owner') {
+      const { error: err } = await supabase.from('ledgers').update({ name }).eq('id', ledger.id)
+      if (err) {
+        setError(err.message)
+        return
+      }
+    } else {
+      if (!session) return
+      const { error: err } = await supabase.from('ledger_aliases').upsert(
+        { user_id: session.user.id, ledger_id: ledger.id, alias: name },
+        { onConflict: 'user_id,ledger_id' },
       )
+      if (err) {
+        setError(err.message)
+        return
+      }
+    }
+
+    await refresh()
+    setMessage('名称已更新')
+  }
+
+  const removeLedger = async (ledger: LedgerWithRole) => {
+    const ok = window.confirm(
+      `删除「${ledger.name}」？账本里的收支、预算、固定收支、借还、信用卡记录都会永久删除，无法恢复。`,
+    )
+    if (!ok) return
+
+    setError(null)
+    setMessage(null)
+    const { error: err } = await supabase.from('ledgers').delete().eq('id', ledger.id)
+    if (err) {
+      setError(err.message)
       return
     }
     await refresh()
-    setSyncing(false)
-    const added = Number(data) || 0
-    setMessage(
-      added > 0
-        ? `已关联 ${added} 个家人账本，可在下方「切换账本」查看`
-        : '没有新的家人账本；请确认对方已注册并至少登录过一次小账本',
-    )
+    setMessage(`已删除「${ledger.name}」`)
   }
 
   const create = async () => {
@@ -105,8 +134,8 @@ export default function LedgerPage() {
       <section className="card p-5">
         <div className="flex items-center gap-2">
           <Users size={16} className="text-primary" />
-          <h2 className="text-[14px] font-semibold">{current.name}</h2>
-          <span className={`chip ml-auto ${canEdit ? 'bg-primary/10 text-primary' : 'bg-[#f0f0ea] text-muted'}`}>
+          <h2 className="min-w-0 flex-1 truncate text-[14px] font-semibold">{current.name}</h2>
+          <span className={`chip ${canEdit ? 'bg-primary/10 text-primary' : 'bg-[#f0f0ea] text-muted'}`}>
             {canEdit ? '创建者' : '只读成员'}
           </span>
         </div>
@@ -154,17 +183,9 @@ export default function LedgerPage() {
             </div>
             <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
               <ShieldCheck size={13} className="mt-0.5 shrink-0" />
-              双方互相只读：对方能查看你的账本，你也能在下方「切换账本」查看对方的主账本，都不能修改数据。
+              互相只读：对方能查看你的账本，你也能在下方「切换账本」查看对方的主账本，都不能修改数据。
+              只保存一条关联关系，不会复制数据。
             </p>
-            <button
-              type="button"
-              onClick={syncFamily}
-              disabled={syncing}
-              className="btn-ghost mt-3 w-full !py-2.5 text-[13px]"
-            >
-              {syncing ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
-              同步家人账本
-            </button>
           </div>
         )}
 
@@ -179,41 +200,57 @@ export default function LedgerPage() {
 
       <section className="card mt-4 px-5 py-4">
         <h2 className="text-[13.5px] font-semibold">切换账本</h2>
+        <p className="mt-1 text-[11px] text-muted">点账本名切换；右侧可重命名，自己创建的账本可删除。</p>
         <div className="mt-2 divide-y divide-line/70">
           {ledgers.map((ledger) => {
             const active = ledger.id === current.id
             return (
-              <button
-                key={ledger.id}
-                type="button"
-                onClick={() => {
-                  switchLedger(ledger.id)
-                  setMessage(`已切换到「${ledger.name}」`)
-                  setError(null)
-                }}
-                className="flex w-full items-center gap-3 py-3 text-left"
-              >
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                    active ? 'bg-primary/10 text-primary' : 'bg-[#f2f2ec] text-muted'
-                  }`}
+              <div key={ledger.id} className="flex items-center gap-1 py-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    switchLedger(ledger.id)
+                    setMessage(`已切换到「${ledger.name}」`)
+                    setError(null)
+                  }}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1.5 text-left"
                 >
-                  <Users size={16} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13.5px] font-medium">{ledger.name}</p>
-                  <p className="mt-0.5 text-[11px] text-muted">
-                    {ledger.role === 'owner' ? '我是创建者' : '只读查看'}
-                  </p>
-                </div>
-                {active ? (
-                  <span className="flex items-center gap-1 text-[11.5px] font-medium text-primary">
-                    <Check size={13} /> 当前
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                      active ? 'bg-primary/10 text-primary' : 'bg-[#f2f2ec] text-muted'
+                    }`}
+                  >
+                    <Users size={16} />
                   </span>
-                ) : (
-                  <span className="text-[11.5px] text-muted">切换</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13.5px] font-medium">{ledger.name}</p>
+                    <p className="mt-0.5 text-[11px] text-muted">
+                      {ledger.role === 'owner' ? '我是创建者' : '只读查看'}
+                      {active && <span className="ml-1.5 text-primary">· 当前</span>}
+                    </p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => rename(ledger)}
+                  aria-label="重命名"
+                  title="重命名"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted active:bg-black/5"
+                >
+                  <Pencil size={14} />
+                </button>
+                {ledger.role === 'owner' && (
+                  <button
+                    type="button"
+                    onClick={() => removeLedger(ledger)}
+                    aria-label="删除账本"
+                    title="删除账本"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-expense active:bg-black/5"
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 )}
-              </button>
+              </div>
             )
           })}
         </div>

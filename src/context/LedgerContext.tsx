@@ -7,9 +7,9 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { pad, today } from '../lib/date'
+import { pad } from '../lib/date'
 import { supabase } from '../lib/supabase'
-import type { Ledger, LedgerRole, LedgerWithRole } from '../lib/types'
+import type { LedgerRole, LedgerWithRole } from '../lib/types'
 import { useAuth } from './AuthContext'
 
 const STORAGE_KEY = 'bookkeeping.currentLedger'
@@ -36,9 +36,12 @@ const LedgerContext = createContext<LedgerValue>({
   refresh: async () => {},
 })
 
-interface MemberRow {
+interface LedgerRow {
+  id: string
+  name: string
+  owner_id: string
+  created_at: string
   role: LedgerRole
-  ledger: Ledger | Ledger[] | null
 }
 
 export function LedgerProvider({ children }: { children: ReactNode }) {
@@ -65,11 +68,8 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError(null)
 
-    const query = () =>
-      supabase
-        .from('ledger_members')
-        .select('role, ledger:ledgers!inner(id,name,owner_id,created_at)')
-        .eq('user_id', userId)
+    // 可访问账本由数据库按关系实时计算，客户端不复制成员行
+    const query = () => supabase.rpc('list_my_ledgers')
 
     let { data, error: err } = await query()
 
@@ -92,13 +92,14 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    const rows = ((data ?? []) as unknown as MemberRow[])
-      .map((row) => {
-        const ledger = Array.isArray(row.ledger) ? row.ledger[0] : row.ledger
-        if (!ledger) return null
-        return { ...ledger, role: row.role }
-      })
-      .filter((row): row is LedgerWithRole => Boolean(row))
+    const rows = ((data ?? []) as unknown as LedgerRow[])
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        owner_id: row.owner_id,
+        created_at: row.created_at,
+        role: row.role,
+      }))
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
 
     setLedgers(rows)
@@ -143,27 +144,6 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       }
     })
   }, [current])
-
-  // 自动同步家人账本（每天一次）：把我邀请过的人的主账本并入可切换列表
-  useEffect(() => {
-    if (loading || !userId) return
-    if (!ledgers.some((item) => item.role === 'owner')) return
-    const key = `bookkeeping.familySync.${userId}.${today()}`
-    try {
-      if (localStorage.getItem(key)) return
-    } catch {
-      return
-    }
-    supabase.rpc('sync_family_ledgers').then(({ data, error: rpcError }) => {
-      if (rpcError) return
-      try {
-        localStorage.setItem(key, '1')
-      } catch {
-        // 忽略
-      }
-      if (Number(data) > 0) void load()
-    })
-  }, [loading, ledgers, userId, load])
 
   const value: LedgerValue = {
     ledgers,
