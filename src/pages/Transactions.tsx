@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FileUp, Loader2, ReceiptText } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import MonthSwitcher from '../components/MonthSwitcher'
 import PageHeader from '../components/PageHeader'
 import TransactionItem from '../components/TransactionItem'
@@ -16,7 +16,11 @@ export default function Transactions() {
   const navigate = useNavigate()
   const { current, canEdit } = useLedger()
   const ledgerId = current?.id ?? null
-  const [month, setMonth] = useState(currentMonthKey())
+  const [searchParams] = useSearchParams()
+  const monthParam = searchParams.get('month') ?? ''
+  const [month, setMonth] = useState(
+    /^\d{4}-\d{2}-01$/.test(monthParam) ? monthParam : currentMonthKey(),
+  )
   const [filter, setFilter] = useState<Filter>('all')
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loading, setLoading] = useState(true)
