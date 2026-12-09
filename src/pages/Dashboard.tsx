@@ -163,9 +163,16 @@ export default function Dashboard() {
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-[26px] bg-hero p-5 text-white shadow-[0_16px_40px_rgba(22,33,30,0.28)]">
-        <div className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-[#2f9468]/30 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-[#0f7a63]/40 blur-2xl" />
+      <section
+        className="relative overflow-hidden rounded-[28px] p-5 text-white shadow-[0_18px_44px_rgba(20,40,34,0.26)]"
+        style={{
+          background:
+            'linear-gradient(150deg, rgb(var(--hero)) 0%, rgb(var(--hero)) 48%, rgb(var(--primary) / 0.88) 115%)',
+        }}
+      >
+        <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-primary/30 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-primary/25 blur-2xl" />
+        <div className="pointer-events-none absolute inset-0 rounded-[28px] ring-1 ring-inset ring-white/10" />
         <div className="relative">
           <p className="text-[11.5px] text-white/55">本月结余</p>
           <p className="num mt-1.5 text-[32px] font-semibold tracking-tight">
@@ -186,7 +193,7 @@ export default function Dashboard() {
       </section>
 
       {soonCards.length > 0 && (
-        <section className="card mt-4 p-5">
+        <section className="card home-card mt-4 p-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <CreditCardIcon size={16} className="text-primary" />
@@ -217,7 +224,7 @@ export default function Dashboard() {
         </section>
       )}
 
-      <section className="card mt-4 p-5">
+      <section className="card home-card mt-4 p-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <PiggyBank size={16} className="text-primary" />
@@ -253,7 +260,7 @@ export default function Dashboard() {
         )}
       </section>
 
-      <section className="card mt-4 p-5">
+      <section className="card home-card mt-4 p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-[14px] font-semibold">支出构成</h2>
           <Link to="/transactions" className="flex items-center text-[12px] text-muted">
@@ -289,7 +296,7 @@ export default function Dashboard() {
         )}
       </section>
 
-      <Link to="/insights" className="card mt-4 flex items-center gap-3 p-4">
+      <Link to="/insights" className="card home-card mt-4 flex items-center gap-3 p-4">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <Brain size={17} />
         </span>
@@ -300,7 +307,7 @@ export default function Dashboard() {
         <ChevronRight size={15} className="text-[#c9cdc6]" />
       </Link>
 
-      <section className="card mt-4 p-5">
+      <section className="card home-card mt-4 p-5">
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-[14px] font-semibold">最近记录</h2>
           <Link to="/transactions" className="flex items-center text-[12px] text-muted">

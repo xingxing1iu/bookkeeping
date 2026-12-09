@@ -92,6 +92,13 @@
     @apply rounded-3xl border border-line/80 bg-white shadow-card;
   }
 
+  /* 首页卡片：主题色的柔和角部光晕，避免整页纯白显得单调 */
+  .home-card {
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgb(var(--primary) / 0.08) 0%, transparent 58%),
+      linear-gradient(180deg, #ffffff 0%, #ffffff 100%);
+  }
+
   .num {
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
