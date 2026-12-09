@@ -2,6 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 主题配色：默认墨绿，其余为可选皮肤 */
+:root {
+  --paper: 246 246 242;
+  --ink: 21 26 28;
+  --muted: 113 120 122;
+  --line: 231 232 227;
+  --primary: 15 122 99;
+  --expense: 223 90 63;
+  --income: 47 148 104;
+  --shell: 233 233 226;
+  --hero: 22 33 30;
+}
+
+:root[data-theme='ocean'] {
+  --paper: 243 247 250;
+  --ink: 20 27 33;
+  --muted: 106 121 133;
+  --line: 226 232 236;
+  --primary: 26 108 170;
+  --expense: 214 85 66;
+  --income: 32 140 120;
+  --shell: 227 235 241;
+  --hero: 18 40 58;
+}
+
+:root[data-theme='sand'] {
+  --paper: 249 245 238;
+  --ink: 33 28 22;
+  --muted: 128 117 100;
+  --line: 236 227 214;
+  --primary: 176 106 58;
+  --expense: 200 78 55;
+  --income: 60 132 96;
+  --shell: 236 228 216;
+  --hero: 42 33 25;
+}
+
+:root[data-theme='blossom'] {
+  --paper: 251 245 247;
+  --ink: 34 26 30;
+  --muted: 130 112 120;
+  --line: 240 228 232;
+  --primary: 190 78 112;
+  --expense: 211 76 76;
+  --income: 46 138 108;
+  --shell: 240 231 234;
+  --hero: 42 26 34;
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
@@ -9,7 +58,7 @@
   }
 
   body {
-    @apply bg-[#e9e9e2] text-ink antialiased;
+    @apply bg-shell text-ink antialiased;
     font-family: theme('fontFamily.sans');
     overscroll-behavior-y: none;
   }
@@ -29,7 +78,7 @@
   }
 
   ::selection {
-    background: rgba(15, 122, 99, 0.18);
+    background: rgb(var(--primary) / 0.18);
   }
 }
 

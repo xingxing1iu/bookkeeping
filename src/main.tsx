@@ -2,8 +2,11 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { initTheme } from './lib/theme'
 import './lib/install'
 import './index.css'
+
+initTheme()
 
 function render() {
   ReactDOM.createRoot(document.getElementById('root')!).render(

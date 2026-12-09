@@ -163,7 +163,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-[26px] bg-[#16211e] p-5 text-white shadow-[0_16px_40px_rgba(22,33,30,0.28)]">
+      <section className="relative overflow-hidden rounded-[26px] bg-hero p-5 text-white shadow-[0_16px_40px_rgba(22,33,30,0.28)]">
         <div className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-[#2f9468]/30 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-[#0f7a63]/40 blur-2xl" />
         <div className="relative">

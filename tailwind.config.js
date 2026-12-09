@@ -4,13 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: '#f6f6f2',
-        ink: '#151a1c',
-        muted: '#71787a',
-        line: '#e7e8e3',
-        primary: '#0f7a63',
-        expense: '#df5a3f',
-        income: '#2f9468',
+        paper: 'rgb(var(--paper) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
+        primary: 'rgb(var(--primary) / <alpha-value>)',
+        expense: 'rgb(var(--expense) / <alpha-value>)',
+        income: 'rgb(var(--income) / <alpha-value>)',
+        shell: 'rgb(var(--shell) / <alpha-value>)',
+        hero: 'rgb(var(--hero) / <alpha-value>)',
       },
       fontFamily: {
         sans: [
