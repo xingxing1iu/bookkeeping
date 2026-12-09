@@ -11,6 +11,7 @@ import Dashboard from './pages/Dashboard'
 import Debts from './pages/Debts'
 import EditTransaction from './pages/EditTransaction'
 import ImportBills from './pages/ImportBills'
+import Insights from './pages/Insights'
 import LedgerPage from './pages/Ledger'
 import Profile from './pages/Profile'
 import Recurring from './pages/Recurring'
@@ -50,6 +51,7 @@ export default function App() {
               <Route path="/recurring" element={<Recurring />} />
               <Route path="/debts" element={<Debts />} />
               <Route path="/cards" element={<Cards />} />
+              <Route path="/insights" element={<Insights />} />
               <Route path="/ledger" element={<LedgerPage />} />
               <Route path="/profile" element={<Profile />} />
             </Route>

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, ImagePlus, Loader2, ScanLine } from 'lucide-react'
 import { categoriesOf } from '../lib/categories'
 import { today } from '../lib/date'
+import { EMOTIONS } from '../lib/emotions'
 import { compressImage, isOcrConfigured, ocrMode, recognizeScreenshot } from '../lib/ocr'
 import { sanitizeAmount } from '../lib/money'
 import { supabase } from '../lib/supabase'
-import type { TxType } from '../lib/types'
+import type { Emotion, TxType } from '../lib/types'
 
 export interface TxFormValues {
   type: TxType
@@ -13,6 +14,7 @@ export interface TxFormValues {
   category: string
   note: string
   occurred_at: string
+  emotion: Emotion | null
 }
 
 interface Props {
@@ -22,6 +24,7 @@ interface Props {
     category?: string
     note?: string | null
     occurred_at?: string
+    emotion?: Emotion | null
   }
   submitLabel: string
   onSubmit: (values: TxFormValues) => Promise<void>
@@ -37,6 +40,7 @@ export default function TransactionForm({ initial, submitLabel, onSubmit, showOc
   )
   const [note, setNote] = useState(initial?.note ?? '')
   const [occurredAt, setOccurredAt] = useState(initial?.occurred_at ?? today())
+  const [emotion, setEmotion] = useState<Emotion | null>(initial?.emotion ?? null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -58,6 +62,7 @@ export default function TransactionForm({ initial, submitLabel, onSubmit, showOc
     if (next === type) return
     setType(next)
     setCategory(categoriesOf(next)[0].name)
+    setEmotion(null)
   }
 
   const handleImage = async (file: File) => {
@@ -106,6 +111,7 @@ export default function TransactionForm({ initial, submitLabel, onSubmit, showOc
         category,
         note: note.trim(),
         occurred_at: occurredAt,
+        emotion: type === 'expense' ? emotion : null,
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : '保存失败，请重试')
@@ -239,6 +245,39 @@ export default function TransactionForm({ initial, submitLabel, onSubmit, showOc
           })}
         </div>
       </div>
+
+      {type === 'expense' && (
+        <>
+          <p className="label mb-2 mt-5">这笔钱花得怎么样（选填）</p>
+          <div className="grid grid-cols-4 gap-2">
+            {EMOTIONS.map((item) => {
+              const active = emotion === item.key
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setEmotion(active ? null : item.key)}
+                  aria-pressed={active}
+                  className={`rounded-2xl border px-1 py-2.5 text-center transition ${
+                    active ? 'border-transparent' : 'border-line/80 bg-white'
+                  }`}
+                  style={
+                    active
+                      ? { background: `${item.color}14`, borderColor: item.color, color: item.color }
+                      : undefined
+                  }
+                >
+                  <span className="block text-[13px] font-semibold">{item.label}</span>
+                  <span className={`mt-0.5 block text-[10px] ${active ? 'opacity-80' : 'text-muted'}`}>
+                    {item.hint}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <p className="mt-1.5 text-[11px] text-muted">月底会根据标签生成消费心理报告</p>
+        </>
+      )}
 
       <p className="label mb-2 mt-5">日期</p>
       <input

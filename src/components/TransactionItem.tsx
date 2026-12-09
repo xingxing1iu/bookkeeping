@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { useLedger } from '../context/LedgerContext'
 import { categoryOf } from '../lib/categories'
+import { emotionOf } from '../lib/emotions'
 import { fmtMoney } from '../lib/money'
 import type { Transaction } from '../lib/types'
 
 export default function TransactionItem({ tx }: { tx: Transaction }) {
   const { canEdit } = useLedger()
   const category = categoryOf(tx.type, tx.category)
+  const emotion = emotionOf(tx.emotion)
   const Icon = category.icon
   const isExpense = tx.type === 'expense'
 
@@ -22,6 +24,11 @@ export default function TransactionItem({ tx }: { tx: Transaction }) {
         <p className="truncate text-[14.5px] font-medium">{tx.category}</p>
         <p className="truncate text-[12px] text-muted">
           {tx.note || (isExpense ? '支出' : '收入')}
+          {emotion && (
+            <span className="ml-1.5" style={{ color: emotion.color }}>
+              · {emotion.label}
+            </span>
+          )}
         </p>
       </div>
       <span className={`num shrink-0 text-[14.5px] font-semibold ${isExpense ? 'text-ink' : 'text-income'}`}>

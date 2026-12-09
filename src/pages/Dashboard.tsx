@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  Brain,
   ChevronRight,
   CreditCard as CreditCardIcon,
   Loader2,
@@ -287,6 +288,17 @@ export default function Dashboard() {
           </div>
         )}
       </section>
+
+      <Link to="/insights" className="card mt-4 flex items-center gap-3 p-4">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <Brain size={17} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13.5px] font-medium">消费心理报告</p>
+          <p className="mt-0.5 text-[11px] text-muted">看看这个月的钱花在什么情绪上</p>
+        </div>
+        <ChevronRight size={15} className="text-[#c9cdc6]" />
+      </Link>
 
       <section className="card mt-4 p-5">
         <div className="mb-1 flex items-center justify-between">

@@ -1,5 +1,8 @@
 export type TxType = 'expense' | 'income'
 
+/** 消费情绪标签：开心 / 冲动 / 后悔 / 必要 */
+export type Emotion = 'happy' | 'impulse' | 'regret' | 'necessary'
+
 export interface Transaction {
   id: string
   user_id: string
@@ -9,6 +12,7 @@ export interface Transaction {
   category: string
   note: string | null
   occurred_at: string
+  emotion?: Emotion | null
   created_at: string
   external_id?: string | null
 }

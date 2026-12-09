@@ -101,6 +101,20 @@ create index if not exists transactions_ledger_date_idx
 create unique index if not exists transactions_user_external_idx
   on public.transactions (user_id, external_id);
 
+-- 情绪标签（仅支出使用）：happy 开心 / impulse 冲动 / regret 后悔 / necessary 必要
+alter table public.transactions add column if not exists emotion text;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'transactions_emotion_check'
+  ) then
+    alter table public.transactions
+      add constraint transactions_emotion_check
+      check (emotion in ('happy', 'impulse', 'regret', 'necessary'));
+  end if;
+end $$;
+
 -- ============================================================
 -- 3. 新业务表
 -- ============================================================

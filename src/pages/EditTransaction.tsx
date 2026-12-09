@@ -89,6 +89,7 @@ export default function EditTransaction() {
           category: transaction.category,
           note: transaction.note,
           occurred_at: transaction.occurred_at,
+          emotion: transaction.emotion ?? null,
         }}
         onSubmit={save}
       />
