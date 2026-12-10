@@ -22,6 +22,7 @@ import ThemePicker from '../components/ThemePicker'
 import { useAuth } from '../context/AuthContext'
 import { useLedger } from '../context/LedgerContext'
 import { isOcrConfigured } from '../lib/ocr'
+import { displayAccount } from '../lib/account'
 import { supabase } from '../lib/supabase'
 
 function StatusDot({ ok }: { ok: boolean }) {
@@ -49,7 +50,7 @@ export default function Profile() {
       .then(({ count: total }) => setCount(total ?? 0))
   }, [current])
 
-  const email = session?.user.email ?? ''
+  const email = displayAccount(session?.user.email)
   const joined = session?.user.created_at
     ? new Date(session.user.created_at).toLocaleDateString('zh-CN')
     : '-'

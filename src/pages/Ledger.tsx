@@ -3,6 +3,7 @@ import { Check, Loader2, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide
 import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/AuthContext'
 import { useLedger } from '../context/LedgerContext'
+import { normalizeAccount } from '../lib/account'
 import { supabase } from '../lib/supabase'
 import type { LedgerMember, LedgerWithRole } from '../lib/types'
 
@@ -41,7 +42,7 @@ export default function LedgerPage() {
     setMessage(null)
     const { error: err } = await supabase.rpc('invite_to_ledger', {
       p_ledger_id: current.id,
-      p_email: inviteEmail.trim(),
+      p_email: normalizeAccount(inviteEmail),
     })
     setInviting(false)
     if (err) {
@@ -168,7 +169,7 @@ export default function LedgerPage() {
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 type="email"
-                placeholder="对方的注册邮箱"
+                placeholder="对方的手机号或注册邮箱"
                 className="field flex-1 !py-2.5 text-[13px]"
               />
               <button
