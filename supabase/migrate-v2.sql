@@ -753,3 +753,23 @@ grant execute on function public.invite_to_ledger(uuid, text) to authenticated;
 grant execute on function public.list_my_ledgers() to authenticated;
 grant execute on function public.list_ledger_members(uuid) to authenticated;
 grant execute on function public.generate_recurring(uuid) to authenticated;
+
+-- 7. 头像存储：公开读取，登录用户只能写自己目录下的文件
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do nothing;
+
+drop policy if exists avatars_insert on storage.objects;
+create policy avatars_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists avatars_update on storage.objects;
+create policy avatars_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists avatars_delete on storage.objects;
+create policy avatars_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);

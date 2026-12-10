@@ -159,7 +159,12 @@ export default function Dashboard() {
             {current?.name ?? '小账本'}
             {current?.role === 'viewer' && ' · 只读'}
           </p>
-          <h1 className="mt-1 text-[23px] font-semibold tracking-tight">{greeting()}</h1>
+          <h1 className="mt-1 text-[23px] font-semibold tracking-tight">
+            {greeting()}
+            {(session?.user.user_metadata?.display_name as string | undefined)?.trim()
+              ? `，${(session?.user.user_metadata?.display_name as string).trim()}`
+              : ''}
+          </h1>
         </div>
         <MonthSwitcher value={month} onChange={setMonth} />
       </header>
