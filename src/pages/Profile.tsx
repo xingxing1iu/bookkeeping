@@ -6,8 +6,8 @@ import {
   Database,
   FileUp,
   HandCoins,
+  LogIn,
   LogOut,
-  Palette,
   Repeat,
   ScanLine,
   ReceiptText,
@@ -16,11 +16,11 @@ import {
 import { useNavigate } from 'react-router-dom'
 import InstallApp from '../components/InstallApp'
 import PageHeader from '../components/PageHeader'
+import ThemePicker from '../components/ThemePicker'
 import { useAuth } from '../context/AuthContext'
 import { useLedger } from '../context/LedgerContext'
 import { isOcrConfigured } from '../lib/ocr'
 import { supabase } from '../lib/supabase'
-import { applyTheme, currentTheme, THEMES, type ThemeKey } from '../lib/theme'
 
 function StatusDot({ ok }: { ok: boolean }) {
   return (
@@ -37,7 +37,6 @@ export default function Profile() {
   const navigate = useNavigate()
   const [count, setCount] = useState<number | null>(null)
   const [signingOut, setSigningOut] = useState(false)
-  const [theme, setTheme] = useState<ThemeKey>(currentTheme())
 
   useEffect(() => {
     if (!current) return
@@ -56,7 +55,34 @@ export default function Profile() {
   const logout = async () => {
     setSigningOut(true)
     await signOut()
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
+  }
+
+  // 未登录：只展示登录入口与外观设置
+  if (!session) {
+    return (
+      <div className="animate-fade-up">
+        <PageHeader title="我的" subtitle="登录后开始记账" />
+
+        <section className="card p-6 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <LogIn size={20} />
+          </span>
+          <p className="mt-3 text-[15px] font-semibold">还没有登录</p>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
+            登录或注册后就能记账，数据同步到你的账号，换手机也不会丢。
+          </p>
+          <button type="button" onClick={() => navigate('/login')} className="btn-primary mt-5">
+            登录 / 注册
+          </button>
+        </section>
+
+        <ThemePicker />
+        <InstallApp />
+
+        <p className="mt-8 text-center text-[10.5px] leading-relaxed text-muted">小账本 v1.1</p>
+      </div>
+    )
   }
 
   return (
@@ -92,42 +118,7 @@ export default function Profile() {
         </button>
       </section>
 
-      <section className="card mt-4 p-5">
-        <div className="flex items-center gap-2">
-          <Palette size={16} className="text-primary" />
-          <h2 className="text-[13.5px] font-semibold">换皮肤</h2>
-          <span className="ml-auto text-[11px] text-muted">立即生效</span>
-        </div>
-        <div className="mt-3 grid grid-cols-4 gap-2">
-          {THEMES.map((item) => {
-            const active = theme === item.key
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => {
-                  applyTheme(item.key)
-                  setTheme(item.key)
-                }}
-                aria-pressed={active}
-                className={`flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5 transition ${
-                  active ? 'border-primary/50 bg-primary/5' : 'border-line/80'
-                }`}
-              >
-                <span
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-black/5"
-                  style={{ background: item.paper }}
-                >
-                  <span className="h-4 w-4 rounded-full" style={{ background: item.primary }} />
-                </span>
-                <span className={`text-[11px] ${active ? 'font-semibold text-primary' : 'text-muted'}`}>
-                  {item.label}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </section>
+      <ThemePicker />
 
       <section className="card mt-4 divide-y divide-line/70 px-5">
         <button

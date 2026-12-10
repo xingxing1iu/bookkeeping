@@ -33,7 +33,7 @@ export default function Debts() {
   const [saving, setSaving] = useState(false)
 
   const load = async () => {
-    if (!ledgerId) return
+    if (!ledgerId) { setLoading(false); return }
     setLoading(true)
     const { data, error: err } = await supabase
       .from('debts')

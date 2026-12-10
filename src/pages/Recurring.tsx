@@ -41,7 +41,7 @@ export default function Recurring() {
   const [message, setMessage] = useState<string | null>(null)
 
   const load = async () => {
-    if (!ledgerId) return
+    if (!ledgerId) { setLoading(false); return }
     setLoading(true)
     const { data, error: err } = await supabase
       .from('recurring_rules')

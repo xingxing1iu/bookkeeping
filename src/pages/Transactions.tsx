@@ -27,7 +27,7 @@ export default function Transactions() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!ledgerId) return
+    if (!ledgerId) { setLoading(false); return }
     let active = true
     setLoading(true)
     setError(null)

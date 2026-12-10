@@ -4,11 +4,13 @@ import {
   ChevronRight,
   CreditCard as CreditCardIcon,
   Loader2,
+  LogIn,
   PiggyBank,
   ReceiptText,
   Sparkles,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { DonutChart, ProgressBar } from '../components/Charts'
 import MonthSwitcher from '../components/MonthSwitcher'
 import TransactionItem from '../components/TransactionItem'
@@ -31,6 +33,8 @@ function greeting() {
 }
 
 export default function Dashboard() {
+  const { session } = useAuth()
+  const navigate = useNavigate()
   const { current } = useLedger()
   const ledgerId = current?.id ?? null
   const [month, setMonth] = useState(currentMonthKey())
@@ -41,7 +45,7 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!ledgerId) return
+    if (!ledgerId) { setLoading(false); return }
     let active = true
     setLoading(true)
     setError(null)
@@ -161,6 +165,25 @@ export default function Dashboard() {
         <div className="card mb-4 px-4 py-3 text-[12.5px] text-expense">
           数据加载失败：{error}
         </div>
+      )}
+
+      {!session && (
+        <section className="card home-card mb-4 flex items-center gap-3 p-4">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <LogIn size={17} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px] font-medium">登录后开始记账</p>
+            <p className="mt-0.5 text-[11px] text-muted">数据同步到你的账号，换手机也不丢</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="btn-primary w-auto shrink-0 !px-3.5 !py-2 text-[12px]"
+          >
+            登录
+          </button>
+        </section>
       )}
 
       <section

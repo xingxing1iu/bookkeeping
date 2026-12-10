@@ -25,7 +25,7 @@ export default function BudgetPage() {
   const [toast, setToast] = useState(false)
 
   useEffect(() => {
-    if (!ledgerId) return
+    if (!ledgerId) { setLoading(false); return }
     let active = true
     setLoading(true)
     setError(null)

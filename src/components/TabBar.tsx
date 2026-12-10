@@ -1,5 +1,6 @@
 import { Home, PiggyBank, Plus, ReceiptText, User } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { useLedger } from '../context/LedgerContext'
 
 const items = [
@@ -11,15 +12,17 @@ const items = [
 ]
 
 export default function TabBar() {
+  const { session } = useAuth()
   const { canEdit } = useLedger()
-  // 只读账本不显示「记一笔」入口
-  const visible = canEdit ? items : items.filter((item) => item.to !== '/new')
+  // 未登录时也显示「记一笔」，点击后先去登录；只读账本则隐藏
+  const showAdd = canEdit || !session
+  const visible = showAdd ? items : items.filter((item) => item.to !== '/new')
 
   return (
     <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-line/80 bg-paper/90 backdrop-blur-xl">
       <div
         className={`grid px-1.5 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 ${
-          canEdit ? 'grid-cols-5' : 'grid-cols-4'
+          showAdd ? 'grid-cols-5' : 'grid-cols-4'
         }`}
       >
         {visible.map((item) => {

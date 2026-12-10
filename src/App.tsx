@@ -1,9 +1,9 @@
+import type { ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { LedgerProvider } from './context/LedgerContext'
 import { isSupabaseConfigured } from './lib/supabase'
-import { hasSeenWelcome } from './lib/onboarding'
 import AddTransaction from './pages/AddTransaction'
 import Auth from './pages/Auth'
 import BudgetPage from './pages/Budget'
@@ -18,9 +18,9 @@ import Profile from './pages/Profile'
 import Recurring from './pages/Recurring'
 import Setup from './pages/Setup'
 import Transactions from './pages/Transactions'
-import Welcome from './pages/Welcome'
 
-function ProtectedLayout() {
+/** 需要登录才能进入的页面：未登录时跳到登录页 */
+function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth()
 
   if (loading) {
@@ -29,9 +29,9 @@ function ProtectedLayout() {
     )
   }
 
-  if (!session) return <Navigate to={hasSeenWelcome() ? '/login' : '/welcome'} replace />
+  if (!session) return <Navigate to="/login" replace />
 
-  return <Layout />
+  return <>{children}</>
 }
 
 export default function App() {
@@ -42,15 +42,35 @@ export default function App() {
       <AuthProvider>
         <LedgerProvider>
           <Routes>
-            <Route path="/welcome" element={<Welcome />} />
-          <Route path="/login" element={<Auth />} />
-            <Route element={<ProtectedLayout />}>
+            <Route path="/login" element={<Auth />} />
+            <Route element={<Layout />}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/transactions" element={<Transactions />} />
-              <Route path="/new" element={<AddTransaction />} />
-              <Route path="/edit/:id" element={<EditTransaction />} />
+              <Route
+                path="/new"
+                element={
+                  <RequireAuth>
+                    <AddTransaction />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/edit/:id"
+                element={
+                  <RequireAuth>
+                    <EditTransaction />
+                  </RequireAuth>
+                }
+              />
               <Route path="/budget" element={<BudgetPage />} />
-              <Route path="/import" element={<ImportBills />} />
+              <Route
+                path="/import"
+                element={
+                  <RequireAuth>
+                    <ImportBills />
+                  </RequireAuth>
+                }
+              />
               <Route path="/recurring" element={<Recurring />} />
               <Route path="/debts" element={<Debts />} />
               <Route path="/cards" element={<Cards />} />

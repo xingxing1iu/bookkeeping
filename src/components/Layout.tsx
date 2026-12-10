@@ -1,12 +1,14 @@
 import { Loader2 } from 'lucide-react'
 import { Outlet } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { useLedger } from '../context/LedgerContext'
 import TabBar from './TabBar'
 
 export default function Layout() {
+  const { session, loading: authLoading } = useAuth()
   const { loading, error, current } = useLedger()
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="app-shell items-center justify-center text-muted">
         <Loader2 className="animate-spin" size={22} />
@@ -14,7 +16,8 @@ export default function Layout() {
     )
   }
 
-  if (error || !current) {
+  // 未登录也可以浏览，只是没有数据
+  if (session && (error || !current)) {
     return (
       <div className="app-shell justify-center px-6">
         <div className="card px-5 py-6">

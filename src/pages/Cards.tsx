@@ -37,7 +37,7 @@ export default function Cards() {
   const [permission, setPermission] = useState(notifyPermission())
 
   const load = async () => {
-    if (!ledgerId) return
+    if (!ledgerId) { setLoading(false); return }
     setLoading(true)
     const { data, error: err } = await supabase
       .from('credit_cards')
