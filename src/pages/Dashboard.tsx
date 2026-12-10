@@ -136,8 +136,6 @@ export default function Dashboard() {
     }
   }, [soonCards])
 
-  if (!current) return null
-
   const totalBudget = Number(budgets.find((b) => b.category === '')?.amount ?? 0)
   const remain = totalBudget - summary.expense
   const used = percent(summary.expense, totalBudget)
@@ -155,8 +153,8 @@ export default function Dashboard() {
       <header className="mb-5 flex items-start justify-between">
         <div className="min-w-0">
           <p className="truncate text-[11.5px] font-medium tracking-wide text-muted">
-            {current.name}
-            {current.role === 'viewer' && ' · 只读'}
+            {current?.name ?? '小账本'}
+            {current?.role === 'viewer' && ' · 只读'}
           </p>
           <h1 className="mt-1 text-[23px] font-semibold tracking-tight">{greeting()}</h1>
         </div>
@@ -278,7 +276,7 @@ export default function Dashboard() {
           </>
         ) : (
           <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
-            {current.role === 'owner'
+            {!current || current.role === 'owner'
               ? '还没有设置本月预算，设一个目标更容易控制开销。'
               : '对方还没有设置本月预算。'}
           </p>
@@ -356,7 +354,7 @@ export default function Dashboard() {
           <div className="py-8 text-center">
             <ReceiptText size={22} className="mx-auto text-[#c9cdc6]" />
             <p className="mt-2 text-[12.5px] text-muted">
-              {current.role === 'owner' ? '点击下方「记一笔」开始记录' : '这个账本还没有记录'}
+              {current?.role === 'owner' ? '点击下方「记一笔」开始记录' : '这个账本还没有记录'}
             </p>
           </div>
         ) : (
