@@ -11,6 +11,7 @@ import {
   Repeat,
   ScanLine,
   ReceiptText,
+  Tags,
   TrendingUp,
   Users,
 } from 'lucide-react'
@@ -143,6 +144,18 @@ export default function Profile() {
           <div className="min-w-0 flex-1">
             <p className="text-[13.5px]">借还台账</p>
             <p className="mt-0.5 text-[11px] text-muted">谁欠我钱、我欠谁钱，不计入收支</p>
+          </div>
+          <ChevronRight size={15} className="text-[#c9cdc6]" />
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/categories')}
+          className="flex w-full items-center gap-3 py-4 text-left"
+        >
+          <Tags size={17} className="text-muted" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px]">分类管理</p>
+            <p className="mt-0.5 text-[11px] text-muted">新增自己的支出分类</p>
           </div>
           <ChevronRight size={15} className="text-[#c9cdc6]" />
         </button>

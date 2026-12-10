@@ -2,12 +2,14 @@ import type { ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { CategoryProvider } from './context/CategoryContext'
 import { LedgerProvider } from './context/LedgerContext'
 import { MonthProvider } from './context/MonthContext'
 import { isSupabaseConfigured } from './lib/supabase'
 import AddTransaction from './pages/AddTransaction'
 import Auth from './pages/Auth'
 import BudgetPage from './pages/Budget'
+import Categories from './pages/Categories'
 import Cards from './pages/Cards'
 import Dashboard from './pages/Dashboard'
 import Debts from './pages/Debts'
@@ -43,7 +45,8 @@ export default function App() {
     <HashRouter>
       <AuthProvider>
         <LedgerProvider>
-          <MonthProvider>
+          <CategoryProvider>
+            <MonthProvider>
             <Routes>
             <Route path="/login" element={<Auth />} />
             <Route element={<Layout />}>
@@ -80,11 +83,20 @@ export default function App() {
               <Route path="/insights" element={<Insights />} />
               <Route path="/year" element={<YearStats />} />
               <Route path="/ledger" element={<LedgerPage />} />
+              <Route
+                path="/categories"
+                element={
+                  <RequireAuth>
+                    <Categories />
+                  </RequireAuth>
+                }
+              />
               <Route path="/profile" element={<Profile />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          </MonthProvider>
+            </MonthProvider>
+          </CategoryProvider>
         </LedgerProvider>
       </AuthProvider>
     </HashRouter>

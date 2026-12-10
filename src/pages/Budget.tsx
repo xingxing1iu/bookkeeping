@@ -5,14 +5,17 @@ import PageHeader from '../components/PageHeader'
 import { ProgressBar } from '../components/Charts'
 import { useAuth } from '../context/AuthContext'
 import { useLedger } from '../context/LedgerContext'
+import { useCategories } from '../context/CategoryContext'
 import { useMonth } from '../context/MonthContext'
-import { EXPENSE_CATEGORIES } from '../lib/categories'
+import { categoriesOf } from '../lib/categories'
 import { monthRange } from '../lib/date'
 import { fmtMoney, sanitizeAmount } from '../lib/money'
 import { supabase } from '../lib/supabase'
 import type { Budget, Transaction } from '../lib/types'
 
 export default function BudgetPage() {
+  // 订阅自定义分类，保证预算里能出现新增的分类
+  useCategories()
   const { session } = useAuth()
   const { current, canEdit } = useLedger()
   const ledgerId = current?.id ?? null
@@ -178,7 +181,7 @@ export default function BudgetPage() {
           <section className="card mt-4 px-5 py-3">
             <p className="label mb-1 mt-2">分类预算（选填）</p>
             <div className="divide-y divide-line/70">
-              {EXPENSE_CATEGORIES.map((category) => {
+              {categoriesOf('expense').map((category) => {
                 const Icon = category.icon
                 const value = draft[category.name] ?? ''
                 const budget = Number(value)

@@ -177,6 +177,21 @@ create table if not exists public.credit_cards (
 create index if not exists credit_cards_ledger_idx
   on public.credit_cards (ledger_id);
 
+-- 自定义分类（内置分类之外，用户自己新增，按账本共享）
+create table if not exists public.categories (
+  id uuid primary key default gen_random_uuid(),
+  ledger_id uuid not null references public.ledgers (id) on delete cascade,
+  type text not null check (type in ('expense', 'income')),
+  name text not null,
+  color text not null default '#0f7a63',
+  created_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (ledger_id, type, name)
+);
+
+create index if not exists categories_ledger_idx
+  on public.categories (ledger_id);
+
 -- ============================================================
 -- 4. 权限辅助函数（security definer，避免 RLS 递归）
 -- ============================================================
@@ -374,6 +389,25 @@ create policy credit_cards_update on public.credit_cards
 
 drop policy if exists credit_cards_delete on public.credit_cards;
 create policy credit_cards_delete on public.credit_cards
+  for delete using (public.can_edit_ledger(ledger_id));
+
+-- 自定义分类
+alter table public.categories enable row level security;
+
+drop policy if exists categories_select on public.categories;
+create policy categories_select on public.categories
+  for select using (public.can_view_ledger(ledger_id));
+
+drop policy if exists categories_insert on public.categories;
+create policy categories_insert on public.categories
+  for insert with check (public.can_edit_ledger(ledger_id));
+
+drop policy if exists categories_update on public.categories;
+create policy categories_update on public.categories
+  for update using (public.can_edit_ledger(ledger_id)) with check (public.can_edit_ledger(ledger_id));
+
+drop policy if exists categories_delete on public.categories;
+create policy categories_delete on public.categories
   for delete using (public.can_edit_ledger(ledger_id));
 
 -- 账本自定义名称：只能改自己的

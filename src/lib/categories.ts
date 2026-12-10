@@ -10,6 +10,7 @@ import {
   MoreHorizontal,
   Smartphone,
   ShoppingBag,
+  Tag,
   TrendingUp,
   Utensils,
   Wallet,
@@ -45,8 +46,30 @@ export const INCOME_CATEGORIES: CategoryDef[] = [
   { name: '其他', icon: MoreHorizontal, color: '#9aa1a0' },
 ]
 
-export function categoriesOf(type: TxType) {
-  return type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES
+/** 用户自定义分类（由 CategoryProvider 写入，切换账本时替换） */
+interface RuntimeCategory extends CategoryDef {
+  type: TxType
+}
+
+let runtimeCategories: RuntimeCategory[] = []
+
+export function setRuntimeCategories(items: { type: TxType; name: string; color: string }[]) {
+  runtimeCategories = items.map((item) => ({ ...item, icon: Tag }))
+}
+
+export function customCategoriesOf(type: TxType): CategoryDef[] {
+  return runtimeCategories
+    .filter((item) => item.type === type)
+    .map((item) => ({ name: item.name, color: item.color, icon: item.icon }))
+}
+
+export function categoriesOf(type: TxType): CategoryDef[] {
+  const base = type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES
+  const extra = customCategoriesOf(type).filter(
+    (item) => !base.some((builtin) => builtin.name === item.name),
+  )
+  // 「其他」始终放在最后，作为兜底分类
+  return [...base.slice(0, -1), ...extra, base[base.length - 1]]
 }
 
 export function categoryOf(type: TxType, name: string): CategoryDef {

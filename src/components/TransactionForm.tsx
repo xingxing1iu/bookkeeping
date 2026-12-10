@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, ImagePlus, Loader2, ScanLine } from 'lucide-react'
+import { useCategories } from '../context/CategoryContext'
 import { categoriesOf } from '../lib/categories'
 import { today } from '../lib/date'
 import { EMOTIONS } from '../lib/emotions'
@@ -32,6 +33,8 @@ interface Props {
 }
 
 export default function TransactionForm({ initial, submitLabel, onSubmit, showOcr }: Props) {
+  // 订阅自定义分类，账本切换或新增分类后自动刷新可选项
+  useCategories()
   const initialType = initial?.type ?? 'expense'
   const [type, setType] = useState<TxType>(initialType)
   const [amount, setAmount] = useState(initial?.amount ? String(initial.amount) : '')
