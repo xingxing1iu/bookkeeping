@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Brain,
   Camera,
@@ -213,13 +214,14 @@ export default function Profile() {
         </button>
       </section>
 
-      {editOpen && (
+      {editOpen &&
+        createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-6 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/35 px-6 py-8 backdrop-blur-[2px]"
           onClick={() => setEditOpen(false)}
         >
           <div
-            className="w-full max-w-[360px] rounded-3xl bg-paper p-5 shadow-[0_20px_60px_rgba(0,0,0,0.25)]"
+            className="my-auto w-full max-w-[360px] rounded-3xl bg-paper p-5 shadow-[0_20px_60px_rgba(0,0,0,0.25)]"
             onClick={(event) => event.stopPropagation()}
           >
             <h2 className="text-[15px] font-semibold">编辑资料</h2>
@@ -297,7 +299,8 @@ export default function Profile() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       <section className="card mt-4 px-5 py-4">
