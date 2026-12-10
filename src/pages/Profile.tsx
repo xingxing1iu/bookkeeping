@@ -116,10 +116,11 @@ export default function Profile() {
       const { data } = supabase.storage.from('avatars').getPublicUrl(path)
       setDraftAvatar(data.publicUrl)
     } catch (err) {
+      const message = err instanceof Error ? err.message : ''
       setEditError(
-        err instanceof Error
-          ? err.message
-          : '上传失败，请先在 Supabase 执行最新 SQL 创建头像存储',
+        message.includes('row-level security') || message.includes('Bucket not found')
+          ? '头像存储还没配置好：请在 Supabase 执行最新的 migrate-v2.sql（或在 Storage 里创建公开的 avatars 桶）'
+          : message || '上传失败，请稍后重试',
       )
     } finally {
       setUploading(false)
