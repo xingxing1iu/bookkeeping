@@ -9,7 +9,7 @@ const envRows = [
 export default function Setup() {
   return (
     <div className="app-shell px-6 pb-12 pt-[max(48px,env(safe-area-inset-top))]">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_10px_24px_rgba(15,122,99,0.28)]">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_10px_24px_rgb(var(--primary)/0.28)]">
         <NotebookPen size={26} />
       </div>
       <h1 className="mt-5 text-[26px] font-semibold tracking-tight">还差一步就能用了</h1>

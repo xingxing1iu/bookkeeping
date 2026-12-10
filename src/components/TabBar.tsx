@@ -41,7 +41,7 @@ export default function TabBar() {
               {({ isActive }) => (
                 <>
                   {item.center ? (
-                    <span className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-[0_8px_20px_rgba(15,122,99,0.35)] transition active:scale-95">
+                    <span className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-[0_8px_20px_rgb(var(--primary)/0.35)] transition active:scale-95">
                       <Icon size={24} strokeWidth={2.4} />
                     </span>
                   ) : (

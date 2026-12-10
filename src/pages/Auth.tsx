@@ -65,7 +65,7 @@ export default function Auth() {
   return (
     <div className="app-shell justify-center px-7 pb-12 pt-[max(64px,env(safe-area-inset-top))]">
       <div className="mb-10 animate-fade-up">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_10px_24px_rgba(15,122,99,0.28)]">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_10px_24px_rgb(var(--primary)/0.28)]">
           <NotebookPen size={26} />
         </div>
         <h1 className="mt-5 text-[30px] font-semibold tracking-tight">小账本</h1>

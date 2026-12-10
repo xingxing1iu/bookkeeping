@@ -141,28 +141,29 @@ export default function YearStats() {
         </section>
       ) : (
         <>
-          <section
-            className="relative overflow-hidden rounded-[28px] p-5 text-white shadow-[0_18px_44px_rgba(20,40,34,0.26)]"
-            style={{
-              background:
-                'linear-gradient(150deg, rgb(var(--hero)) 0%, rgb(var(--hero)) 48%, rgb(var(--primary) / 0.88) 115%)',
-            }}
-          >
-            <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-primary/30 blur-2xl" />
+          <section className="card home-card relative overflow-hidden p-5">
+            <div className="pointer-events-none absolute -right-14 -top-16 h-40 w-40 rounded-full bg-primary/15 blur-2xl" />
             <div className="relative">
-              <p className="text-[11.5px] text-white/55">{year} 年结余</p>
-              <p className="num mt-1.5 text-[30px] font-semibold tracking-tight">
+              <p className="text-[11.5px] font-medium tracking-wide text-muted">{year} 年结余</p>
+              <p
+                className={`num mt-1.5 text-[32px] font-semibold tracking-tight ${
+                  stats.balance < 0 ? 'text-expense' : 'text-ink'
+                }`}
+              >
                 {fmtMoney(stats.balance)}
               </p>
-              <div className="mt-4 flex items-center gap-6 text-[12.5px]">
-                <div>
-                  <p className="text-white/50">全年收入</p>
-                  <p className="num mt-1 font-semibold text-[#7fd0aa]">{fmtMoney(stats.income)}</p>
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <div className="rounded-2xl bg-white/80 px-3.5 py-2.5 ring-1 ring-line/60">
+                  <p className="text-[10.5px] text-muted">全年收入</p>
+                  <p className="num mt-1 text-[14px] font-semibold text-primary">
+                    {fmtMoney(stats.income)}
+                  </p>
                 </div>
-                <span className="h-7 w-px bg-white/15" />
-                <div>
-                  <p className="text-white/50">全年支出</p>
-                  <p className="num mt-1 font-semibold text-[#f0a08c]">{fmtMoney(stats.expense)}</p>
+                <div className="rounded-2xl bg-white/80 px-3.5 py-2.5 ring-1 ring-line/60">
+                  <p className="text-[10.5px] text-muted">全年支出</p>
+                  <p className="num mt-1 text-[14px] font-semibold text-expense">
+                    {fmtMoney(stats.expense)}
+                  </p>
                 </div>
               </div>
             </div>

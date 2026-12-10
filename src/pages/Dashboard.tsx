@@ -186,30 +186,30 @@ export default function Dashboard() {
         </section>
       )}
 
-      <section
-        className="relative overflow-hidden rounded-[28px] p-5 text-white shadow-[0_18px_44px_rgba(20,40,34,0.26)]"
-        style={{
-          background:
-            'linear-gradient(150deg, rgb(var(--hero)) 0%, rgb(var(--hero)) 48%, rgb(var(--primary) / 0.88) 115%)',
-        }}
-      >
-        <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-primary/30 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-primary/25 blur-2xl" />
-        <div className="pointer-events-none absolute inset-0 rounded-[28px] ring-1 ring-inset ring-white/10" />
+      <section className="card home-card relative overflow-hidden p-5">
+        <div className="pointer-events-none absolute -right-14 -top-16 h-40 w-40 rounded-full bg-primary/15 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-16 -left-12 h-32 w-32 rounded-full bg-primary/10 blur-2xl" />
         <div className="relative">
-          <p className="text-[11.5px] text-white/55">本月结余</p>
-          <p className="num mt-1.5 text-[32px] font-semibold tracking-tight">
+          <p className="text-[11.5px] font-medium tracking-wide text-muted">本月结余</p>
+          <p
+            className={`num mt-1.5 text-[34px] font-semibold tracking-tight ${
+              summary.balance < 0 ? 'text-expense' : 'text-ink'
+            }`}
+          >
             {fmtMoney(summary.balance)}
           </p>
-          <div className="mt-5 flex items-center gap-6 text-[12.5px]">
-            <div>
-              <p className="text-white/50">收入</p>
-              <p className="num mt-1 font-semibold text-[#7fd0aa]">{fmtMoney(summary.income)}</p>
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl bg-white/80 px-3.5 py-2.5 ring-1 ring-line/60">
+              <p className="text-[10.5px] text-muted">收入</p>
+              <p className="num mt-1 text-[14px] font-semibold text-primary">
+                {fmtMoney(summary.income)}
+              </p>
             </div>
-            <span className="h-7 w-px bg-white/15" />
-            <div>
-              <p className="text-white/50">支出</p>
-              <p className="num mt-1 font-semibold text-[#f0a08c]">{fmtMoney(summary.expense)}</p>
+            <div className="rounded-2xl bg-white/80 px-3.5 py-2.5 ring-1 ring-line/60">
+              <p className="text-[10.5px] text-muted">支出</p>
+              <p className="num mt-1 text-[14px] font-semibold text-expense">
+                {fmtMoney(summary.expense)}
+              </p>
             </div>
           </div>
         </div>

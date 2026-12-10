@@ -111,7 +111,7 @@ export default function MonthSwitcher({ value, onChange }: Props) {
                       onClick={() => pick(panelYear, item)}
                       className={`relative rounded-2xl py-2.5 text-[13px] transition ${
                         active
-                          ? 'bg-primary font-semibold text-white shadow-[0_6px_16px_rgba(15,122,99,0.28)]'
+                          ? 'bg-primary font-semibold text-white shadow-[0_6px_16px_rgb(var(--primary)/0.28)]'
                           : 'border border-line/80 bg-white text-ink active:bg-black/5'
                       }`}
                     >
