@@ -11,6 +11,7 @@ import {
   Repeat,
   ScanLine,
   ReceiptText,
+  TrendingUp,
   Users,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -154,6 +155,18 @@ export default function Profile() {
           <div className="min-w-0 flex-1">
             <p className="text-[13.5px]">信用卡还款日</p>
             <p className="mt-0.5 text-[11px] text-muted">到期提醒，支持浏览器通知</p>
+          </div>
+          <ChevronRight size={15} className="text-[#c9cdc6]" />
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/year')}
+          className="flex w-full items-center gap-3 py-4 text-left"
+        >
+          <TrendingUp size={17} className="text-muted" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px]">年度统计</p>
+            <p className="mt-0.5 text-[11px] text-muted">全年收支、月度趋势与分类占比</p>
           </div>
           <ChevronRight size={15} className="text-[#c9cdc6]" />
         </button>

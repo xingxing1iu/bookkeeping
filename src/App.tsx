@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { LedgerProvider } from './context/LedgerContext'
+import { MonthProvider } from './context/MonthContext'
 import { isSupabaseConfigured } from './lib/supabase'
 import AddTransaction from './pages/AddTransaction'
 import Auth from './pages/Auth'
@@ -18,6 +19,7 @@ import Profile from './pages/Profile'
 import Recurring from './pages/Recurring'
 import Setup from './pages/Setup'
 import Transactions from './pages/Transactions'
+import YearStats from './pages/YearStats'
 
 /** 需要登录才能进入的页面：未登录时跳到登录页 */
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -41,7 +43,8 @@ export default function App() {
     <HashRouter>
       <AuthProvider>
         <LedgerProvider>
-          <Routes>
+          <MonthProvider>
+            <Routes>
             <Route path="/login" element={<Auth />} />
             <Route element={<Layout />}>
               <Route path="/" element={<Dashboard />} />
@@ -75,11 +78,13 @@ export default function App() {
               <Route path="/debts" element={<Debts />} />
               <Route path="/cards" element={<Cards />} />
               <Route path="/insights" element={<Insights />} />
+              <Route path="/year" element={<YearStats />} />
               <Route path="/ledger" element={<LedgerPage />} />
               <Route path="/profile" element={<Profile />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            </Routes>
+          </MonthProvider>
         </LedgerProvider>
       </AuthProvider>
     </HashRouter>

@@ -8,15 +8,17 @@ import {
   PiggyBank,
   ReceiptText,
   Sparkles,
+  TrendingUp,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useMonth } from '../context/MonthContext'
 import { DonutChart, ProgressBar } from '../components/Charts'
 import MonthSwitcher from '../components/MonthSwitcher'
 import TransactionItem from '../components/TransactionItem'
 import { useLedger } from '../context/LedgerContext'
 import { categoryOf } from '../lib/categories'
-import { currentMonthKey, monthRange } from '../lib/date'
+import { monthRange } from '../lib/date'
 import { fmtMoney, percent } from '../lib/money'
 import { sendNotification, notifyPermission } from '../lib/notify'
 import { dueLabel, nextDueDate } from '../lib/reminders'
@@ -37,7 +39,7 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const { current } = useLedger()
   const ledgerId = current?.id ?? null
-  const [month, setMonth] = useState(currentMonthKey())
+  const { month, setMonth } = useMonth()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [cards, setCards] = useState<CreditCard[]>([])
@@ -326,6 +328,17 @@ export default function Dashboard() {
         <div className="min-w-0 flex-1">
           <p className="text-[13.5px] font-medium">消费心理报告</p>
           <p className="mt-0.5 text-[11px] text-muted">看看这个月的钱花在什么情绪上</p>
+        </div>
+        <ChevronRight size={15} className="text-[#c9cdc6]" />
+      </Link>
+
+      <Link to="/year" className="card home-card mt-3 flex items-center gap-3 p-4">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <TrendingUp size={17} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13.5px] font-medium">年度统计</p>
+          <p className="mt-0.5 text-[11px] text-muted">全年收支与月度趋势</p>
         </div>
         <ChevronRight size={15} className="text-[#c9cdc6]" />
       </Link>

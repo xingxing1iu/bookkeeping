@@ -5,7 +5,8 @@ import MonthSwitcher from '../components/MonthSwitcher'
 import PageHeader from '../components/PageHeader'
 import TransactionItem from '../components/TransactionItem'
 import { useLedger } from '../context/LedgerContext'
-import { currentMonthKey, dayLabel, monthRange } from '../lib/date'
+import { useMonth } from '../context/MonthContext'
+import { dayLabel, monthRange } from '../lib/date'
 import { fmtMoney } from '../lib/money'
 import { supabase } from '../lib/supabase'
 import type { Transaction } from '../lib/types'
@@ -18,9 +19,12 @@ export default function Transactions() {
   const ledgerId = current?.id ?? null
   const [searchParams] = useSearchParams()
   const monthParam = searchParams.get('month') ?? ''
-  const [month, setMonth] = useState(
-    /^\d{4}-\d{2}-01$/.test(monthParam) ? monthParam : currentMonthKey(),
-  )
+  const { month, setMonth } = useMonth()
+
+  // 从导入页/年度统计带过来的月份，同步到全局月份
+  useEffect(() => {
+    if (/^\d{4}-\d{2}-01$/.test(monthParam)) setMonth(monthParam)
+  }, [monthParam, setMonth])
   const [filter, setFilter] = useState<Filter>('all')
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loading, setLoading] = useState(true)

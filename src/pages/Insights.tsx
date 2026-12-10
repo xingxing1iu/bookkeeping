@@ -4,7 +4,8 @@ import { DonutChart, ProgressBar } from '../components/Charts'
 import MonthSwitcher from '../components/MonthSwitcher'
 import PageHeader from '../components/PageHeader'
 import { useLedger } from '../context/LedgerContext'
-import { currentMonthKey, monthLabel, monthRange } from '../lib/date'
+import { useMonth } from '../context/MonthContext'
+import { monthLabel, monthRange } from '../lib/date'
 import { EMOTIONS, isLateNight } from '../lib/emotions'
 import { fmtMoney, percent, fmtAmount } from '../lib/money'
 import { supabase } from '../lib/supabase'
@@ -20,7 +21,7 @@ const EMPTY_STATS = (): Record<Emotion, { count: number; amount: number }> => ({
 export default function Insights() {
   const { current } = useLedger()
   const ledgerId = current?.id ?? null
-  const [month, setMonth] = useState(currentMonthKey())
+  const { month, setMonth } = useMonth()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

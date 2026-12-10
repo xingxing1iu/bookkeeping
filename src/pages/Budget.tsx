@@ -5,8 +5,9 @@ import PageHeader from '../components/PageHeader'
 import { ProgressBar } from '../components/Charts'
 import { useAuth } from '../context/AuthContext'
 import { useLedger } from '../context/LedgerContext'
+import { useMonth } from '../context/MonthContext'
 import { EXPENSE_CATEGORIES } from '../lib/categories'
-import { currentMonthKey, monthRange } from '../lib/date'
+import { monthRange } from '../lib/date'
 import { fmtMoney, sanitizeAmount } from '../lib/money'
 import { supabase } from '../lib/supabase'
 import type { Budget, Transaction } from '../lib/types'
@@ -15,7 +16,7 @@ export default function BudgetPage() {
   const { session } = useAuth()
   const { current, canEdit } = useLedger()
   const ledgerId = current?.id ?? null
-  const [month, setMonth] = useState(currentMonthKey())
+  const { month, setMonth } = useMonth()
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState<Budget[]>([])
   const [spending, setSpending] = useState<Record<string, number>>({})
