@@ -23,9 +23,49 @@ if (isSupabaseConfigured) {
   render()
 }
 
-// 注册 Service Worker，使应用可安装到桌面并支持离线打开
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {})
+const RELOAD_KEY = 'bookkeeping.lastAutoReload'
+
+/** 线上 index.html 指向了新的 JS 文件时，说明有新版本，自动刷新一次 */
+async function checkForUpdate() {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}index.html?_=${Date.now()}`, {
+      cache: 'no-store',
+    })
+    if (!response.ok) return
+    const html = await response.text()
+    const latest = html.match(/assets\/index-[^"']+\.js/)?.[0]
+    const current = Array.from(document.scripts).find((script) =>
+      script.src.includes('/assets/index-'),
+    )
+    if (!latest || !current || current.src.includes(latest)) return
+
+    const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? 0)
+    if (Date.now() - last < 60_000) return
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()))
+    window.location.reload()
+  } catch {
+    // 网络异常时下次再试
+  }
+}
+
+// 注册 Service Worker 并自动检查更新
+if (import.meta.env.PROD) {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('./sw.js')
+        .then((registration) => {
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') registration.update().catch(() => {})
+          })
+        })
+        .catch(() => {})
+    })
+  }
+
+  // 每分钟检查一次；从后台切回前台时也立即检查
+  window.setInterval(checkForUpdate, 60_000)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void checkForUpdate()
   })
 }
