@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Eye, EyeOff, Loader2, NotebookPen } from 'lucide-react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { hasSeenWelcome } from '../lib/onboarding'
 import { supabase } from '../lib/supabase'
 
 function translateAuthError(message: string) {
@@ -25,6 +26,8 @@ export default function Auth() {
   const [notice, setNotice] = useState<string | null>(null)
 
   if (!loading && session) return <Navigate to="/" replace />
+  // 首次进入先看介绍，避免旧的 #/login 地址直接落在登录页
+  if (!loading && !hasSeenWelcome()) return <Navigate to="/welcome" replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -148,6 +151,15 @@ export default function Auth() {
         <br />
         仅你本人可见
       </p>
+
+      <div className="mt-3 text-center">
+        <Link
+          to="/welcome"
+          className="text-[11.5px] text-muted underline decoration-line underline-offset-4"
+        >
+          查看功能介绍
+        </Link>
+      </div>
     </div>
   )
 }
