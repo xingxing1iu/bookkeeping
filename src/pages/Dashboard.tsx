@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  ArrowDownLeft,
+  ArrowUpRight,
   Brain,
   ChevronRight,
   CreditCard as CreditCardIcon,
@@ -9,6 +11,7 @@ import {
   ReceiptText,
   Sparkles,
   TrendingUp,
+  Wallet,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -18,7 +21,7 @@ import MonthSwitcher from '../components/MonthSwitcher'
 import TransactionItem from '../components/TransactionItem'
 import { useLedger } from '../context/LedgerContext'
 import { categoryOf } from '../lib/categories'
-import { monthRange } from '../lib/date'
+import { monthRange, parseMonth } from '../lib/date'
 import { fmtMoney, percent } from '../lib/money'
 import { sendNotification, notifyPermission } from '../lib/notify'
 import { dueLabel, nextDueDate } from '../lib/reminders'
@@ -186,30 +189,58 @@ export default function Dashboard() {
         </section>
       )}
 
-      <section className="card home-card relative overflow-hidden p-5">
-        <div className="pointer-events-none absolute -right-14 -top-16 h-40 w-40 rounded-full bg-primary/15 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-16 -left-12 h-32 w-32 rounded-full bg-primary/10 blur-2xl" />
+      <section
+        className="relative overflow-hidden rounded-[26px] border border-white/70 p-5 shadow-[0_18px_40px_rgb(var(--primary)/0.12)]"
+        style={{
+          background:
+            'linear-gradient(145deg, #ffffff 0%, rgb(var(--primary) / 0.08) 55%, rgb(var(--primary) / 0.18) 100%)',
+        }}
+      >
+        <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full border border-primary/20" />
+        <div className="pointer-events-none absolute -right-3 -top-3 h-20 w-20 rounded-full bg-primary/10" />
+        <div className="pointer-events-none absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-white/60 blur-2xl" />
+
         <div className="relative">
-          <p className="text-[11.5px] font-medium tracking-wide text-muted">本月结余</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-1.5 text-[11.5px] font-medium tracking-wide text-muted">
+              <Wallet size={13} className="text-primary" />
+              本月结余
+            </p>
+            <span className="shrink-0 rounded-full bg-white/70 px-2 py-0.5 text-[10.5px] text-muted ring-1 ring-white/70">
+              {parseMonth(month).year}年{parseMonth(month).month}月 · {transactions.length} 笔
+            </span>
+          </div>
+
           <p
-            className={`num mt-1.5 text-[34px] font-semibold tracking-tight ${
+            className={`num mt-2 text-[34px] font-semibold tracking-tight ${
               summary.balance < 0 ? 'text-expense' : 'text-ink'
             }`}
           >
             {fmtMoney(summary.balance)}
           </p>
+
           <div className="mt-4 grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl bg-white/80 px-3.5 py-2.5 ring-1 ring-line/60">
-              <p className="text-[10.5px] text-muted">收入</p>
-              <p className="num mt-1 text-[14px] font-semibold text-primary">
-                {fmtMoney(summary.income)}
-              </p>
+            <div className="flex items-center gap-2.5 rounded-2xl bg-white/75 px-3 py-2.5 ring-1 ring-white/70">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <ArrowDownLeft size={14} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] text-muted">收入</p>
+                <p className="num truncate text-[13.5px] font-semibold text-primary">
+                  {fmtMoney(summary.income)}
+                </p>
+              </div>
             </div>
-            <div className="rounded-2xl bg-white/80 px-3.5 py-2.5 ring-1 ring-line/60">
-              <p className="text-[10.5px] text-muted">支出</p>
-              <p className="num mt-1 text-[14px] font-semibold text-expense">
-                {fmtMoney(summary.expense)}
-              </p>
+            <div className="flex items-center gap-2.5 rounded-2xl bg-white/75 px-3 py-2.5 ring-1 ring-white/70">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#df5a3f]/10 text-expense">
+                <ArrowUpRight size={14} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] text-muted">支出</p>
+                <p className="num truncate text-[13.5px] font-semibold text-expense">
+                  {fmtMoney(summary.expense)}
+                </p>
+              </div>
             </div>
           </div>
         </div>
