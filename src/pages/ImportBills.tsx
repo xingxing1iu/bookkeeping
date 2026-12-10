@@ -292,11 +292,6 @@ export default function ImportBills() {
             我的 → 账单 → 右上角 ··· → 开具交易流水证明 → 用于个人对账，填写邮箱后下载；有解压密码时先解压出 CSV。
           </p>
           <p>重复导入同一份账单不会产生重复记录，会按交易单号自动跳过。</p>
-          <p className="text-[11px]">
-            如果导入提示缺少 external_id 字段，请在 Supabase SQL Editor 执行：alter table
-            public.transactions add column if not exists external_id text; create unique index if
-            not exists transactions_user_external_idx on public.transactions (user_id, external_id);
-          </p>
         </div>
       </details>
     </div>

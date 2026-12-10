@@ -20,7 +20,6 @@ function translateAuthError(message: string, channel: 'phone' | 'email') {
 export default function Auth() {
   const { session, loading } = useAuth()
   const [channel, setChannel] = useState<'phone' | 'email'>('phone')
-  const [mode, setMode] = useState<'login' | 'register'>('login')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -82,30 +81,38 @@ export default function Auth() {
       setError('请填写邮箱和密码')
       return
     }
-    if (mode === 'register' && password.length < 6) {
+    if (password.length < 6) {
       setError('密码至少需要 6 位')
       return
     }
 
-    if (mode === 'login') {
-      const { error: err } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      })
-      if (err) setError(translateAuthError(err.message, 'email'))
+    const account = email.trim()
+    const { error: loginError } = await supabase.auth.signInWithPassword({
+      email: account,
+      password,
+    })
+    if (!loginError) return
+
+    if (!loginError.message.includes('Invalid login credentials')) {
+      setError(translateAuthError(loginError.message, 'email'))
       return
     }
 
     const { data, error: err } = await supabase.auth.signUp({
-      email: email.trim(),
+      email: account,
       password,
     })
     if (err) {
       setError(translateAuthError(err.message, 'email'))
-    } else if (!data.session) {
-      setNotice('注册成功，请到邮箱点击确认链接后再登录')
-      setMode('login')
-      setPassword('')
+      return
+    }
+    if (!data.session) {
+      // 账号已存在但密码不对时，Supabase 会返回一个没有身份的空用户
+      if (data.user && (data.user.identities?.length ?? 0) === 0) {
+        setError('邮箱或密码不正确')
+      } else {
+        setNotice('注册成功，请到邮箱点击确认链接后再登录')
+      }
     }
   }
 
@@ -215,76 +222,59 @@ export default function Auth() {
             </p>
           </form>
         ) : (
-          <>
-            <div className="mb-4 flex rounded-full bg-[#f0f0ea] p-1">
-              {(['login', 'register'] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => {
-                    setMode(item)
-                    setError(null)
-                    setNotice(null)
-                  }}
-                  className={`flex-1 rounded-full py-1.5 text-[12px] font-semibold transition ${
-                    mode === item ? 'bg-white text-ink shadow-sm' : 'text-muted'
-                  }`}
-                >
-                  {item === 'login' ? '登录' : '注册'}
-                </button>
-              ))}
+          <form onSubmit={submit} className="space-y-3">
+            <div>
+              <label htmlFor="email" className="label mb-1.5 block">
+                邮箱
+              </label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="field"
+              />
             </div>
 
-            <form onSubmit={submit} className="space-y-3">
-              <div>
-                <label htmlFor="email" className="label mb-1.5 block">
-                  邮箱
-                </label>
+            <div>
+              <label htmlFor="email-password" className="label mb-1.5 block">
+                密码
+              </label>
+              <div className="relative">
                 <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="field"
+                  id="email-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="至少 6 位"
+                  className="field pr-11"
                 />
+                <button
+                  type="button"
+                  aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-muted"
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
               </div>
+            </div>
 
-              <div>
-                <label htmlFor="email-password" className="label mb-1.5 block">
-                  密码
-                </label>
-                <div className="relative">
-                  <input
-                    id="email-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === 'register' ? '至少 6 位' : '输入密码'}
-                    className="field pr-11"
-                  />
-                  <button
-                    type="button"
-                    aria-label={showPassword ? '隐藏密码' : '显示密码'}
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-muted"
-                  >
-                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
-                </div>
-              </div>
+            {error && <p className="text-[12.5px] text-expense">{error}</p>}
+            {notice && <p className="text-[12.5px] text-primary">{notice}</p>}
 
-              {error && <p className="text-[12.5px] text-expense">{error}</p>}
-              {notice && <p className="text-[12.5px] text-primary">{notice}</p>}
+            <button type="submit" disabled={busy} className="btn-primary !mt-5">
+              {busy && <Loader2 size={17} className="animate-spin" />}
+              登录 / 注册
+            </button>
 
-              <button type="submit" disabled={busy} className="btn-primary !mt-5">
-                {busy && <Loader2 size={17} className="animate-spin" />}
-                {mode === 'login' ? '登录' : '创建账号'}
-              </button>
-            </form>
-          </>
+            <p className="pt-1 text-center text-[11px] leading-relaxed text-muted">
+              第一次使用的邮箱会自动注册
+            </p>
+          </form>
         )}
       </div>
 
