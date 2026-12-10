@@ -192,6 +192,37 @@ create table if not exists public.categories (
 create index if not exists categories_ledger_idx
   on public.categories (ledger_id);
 
+-- 是否已经初始化过默认分类（初始化后允许删除内置分类，不重复补回）
+alter table public.ledgers add column if not exists categories_ready boolean not null default false;
+
+-- 给还没有初始化过分类的账本补一次默认分类（重复执行不会把删掉的分类补回来）
+insert into public.categories (ledger_id, type, name, color, created_by)
+select l.id, v.type, v.name, v.color, l.owner_id
+from public.ledgers l
+cross join (
+  values
+    ('expense', '餐饮', '#df5a3f'),
+    ('expense', '交通', '#4e8dd8'),
+    ('expense', '购物', '#c77dbb'),
+    ('expense', '居住', '#8a9a72'),
+    ('expense', '娱乐', '#e0a94e'),
+    ('expense', '医疗', '#6fa8a1'),
+    ('expense', '教育', '#8b7bd8'),
+    ('expense', '人情', '#d98c6b'),
+    ('expense', '通讯', '#6e9bb8'),
+    ('expense', '其他', '#9aa1a0'),
+    ('income', '工资', '#2f9468'),
+    ('income', '奖金', '#4fa97c'),
+    ('income', '理财', '#3d8f6a'),
+    ('income', '兼职', '#6bb08d'),
+    ('income', '红包', '#c9a227'),
+    ('income', '其他', '#9aa1a0')
+) as v(type, name, color)
+where l.categories_ready = false
+on conflict (ledger_id, type, name) do nothing;
+
+update public.ledgers set categories_ready = true;
+
 -- ============================================================
 -- 4. 权限辅助函数（security definer，避免 RLS 递归）
 -- ============================================================
@@ -492,7 +523,47 @@ begin
 end;
 $$;
 
--- 新建账本（同时写入 owner 成员）
+-- 初始化默认分类（每个账本只执行一次，之后删除内置分类不会被补回）
+create or replace function public.ensure_default_categories(p_ledger uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.can_edit_ledger(p_ledger) then
+    return;
+  end if;
+
+  if coalesce((select categories_ready from public.ledgers where id = p_ledger), true) then
+    return;
+  end if;
+
+  insert into public.categories (ledger_id, type, name, color, created_by)
+  values
+    (p_ledger, 'expense', '餐饮', '#df5a3f', auth.uid()),
+    (p_ledger, 'expense', '交通', '#4e8dd8', auth.uid()),
+    (p_ledger, 'expense', '购物', '#c77dbb', auth.uid()),
+    (p_ledger, 'expense', '居住', '#8a9a72', auth.uid()),
+    (p_ledger, 'expense', '娱乐', '#e0a94e', auth.uid()),
+    (p_ledger, 'expense', '医疗', '#6fa8a1', auth.uid()),
+    (p_ledger, 'expense', '教育', '#8b7bd8', auth.uid()),
+    (p_ledger, 'expense', '人情', '#d98c6b', auth.uid()),
+    (p_ledger, 'expense', '通讯', '#6e9bb8', auth.uid()),
+    (p_ledger, 'expense', '其他', '#9aa1a0', auth.uid()),
+    (p_ledger, 'income', '工资', '#2f9468', auth.uid()),
+    (p_ledger, 'income', '奖金', '#4fa97c', auth.uid()),
+    (p_ledger, 'income', '理财', '#3d8f6a', auth.uid()),
+    (p_ledger, 'income', '兼职', '#6bb08d', auth.uid()),
+    (p_ledger, 'income', '红包', '#c9a227', auth.uid()),
+    (p_ledger, 'income', '其他', '#9aa1a0', auth.uid())
+  on conflict (ledger_id, type, name) do nothing;
+
+  update public.ledgers set categories_ready = true where id = p_ledger;
+end;
+$$;
+
+-- 新建账本（同时写入 owner 成员并初始化默认分类）
 create or replace function public.create_ledger(p_name text)
 returns uuid
 language plpgsql
@@ -508,6 +579,8 @@ begin
 
   insert into public.ledger_members (ledger_id, user_id, role)
   values (v_id, auth.uid(), 'owner');
+
+  perform public.ensure_default_categories(v_id);
 
   return v_id;
 end;
@@ -675,6 +748,7 @@ $$;
 
 grant execute on function public.ensure_my_ledger() to authenticated;
 grant execute on function public.create_ledger(text) to authenticated;
+grant execute on function public.ensure_default_categories(uuid) to authenticated;
 grant execute on function public.invite_to_ledger(uuid, text) to authenticated;
 grant execute on function public.list_my_ledgers() to authenticated;
 grant execute on function public.list_ledger_members(uuid) to authenticated;

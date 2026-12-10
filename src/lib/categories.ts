@@ -64,17 +64,26 @@ export function customCategoriesOf(type: TxType): CategoryDef[] {
 }
 
 export function categoriesOf(type: TxType): CategoryDef[] {
-  const base = type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES
-  const extra = customCategoriesOf(type).filter(
-    (item) => !base.some((builtin) => builtin.name === item.name),
-  )
-  // 「其他」始终放在最后，作为兜底分类
-  return [...base.slice(0, -1), ...extra, base[base.length - 1]]
+  // 账本初始化过分类后，以数据库里的分类为准（内置分类也可删除）
+  const runtime = customCategoriesOf(type)
+  if (runtime.length > 0) return runtime
+  return type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES
 }
 
 export function categoryOf(type: TxType, name: string): CategoryDef {
-  const list = categoriesOf(type)
-  return list.find((c) => c.name === name) ?? list[list.length - 1]
+  const builtin = (type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES).find(
+    (item) => item.name === name,
+  )
+  const runtime = runtimeCategories.find((item) => item.type === type && item.name === name)
+
+  if (runtime) {
+    // 内置分类保留下原来的图标，颜色以数据库为准
+    return { name: runtime.name, color: runtime.color, icon: builtin?.icon ?? Tag }
+  }
+  if (builtin) return builtin
+
+  const fallback = type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES
+  return fallback[fallback.length - 1]
 }
 
 export const CATEGORY_NAMES = {

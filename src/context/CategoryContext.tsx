@@ -26,6 +26,7 @@ interface CategoryValue {
   loading: boolean
   add: (type: TxType, name: string, color: string) => Promise<string | null>
   remove: (id: string) => Promise<string | null>
+  refresh: () => Promise<void>
 }
 
 const CategoryContext = createContext<CategoryValue>({
@@ -33,6 +34,7 @@ const CategoryContext = createContext<CategoryValue>({
   loading: false,
   add: async () => null,
   remove: async () => null,
+  refresh: async () => {},
 })
 
 export function CategoryProvider({ children }: { children: ReactNode }) {
@@ -91,7 +93,7 @@ export function CategoryProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <CategoryContext.Provider value={{ customs, loading, add, remove }}>
+    <CategoryContext.Provider value={{ customs, loading, add, remove, refresh: reload }}>
       {children}
     </CategoryContext.Provider>
   )
