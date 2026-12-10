@@ -3,6 +3,7 @@ import Layout from './components/Layout'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { LedgerProvider } from './context/LedgerContext'
 import { isSupabaseConfigured } from './lib/supabase'
+import { hasSeenWelcome } from './lib/onboarding'
 import AddTransaction from './pages/AddTransaction'
 import Auth from './pages/Auth'
 import BudgetPage from './pages/Budget'
@@ -17,6 +18,7 @@ import Profile from './pages/Profile'
 import Recurring from './pages/Recurring'
 import Setup from './pages/Setup'
 import Transactions from './pages/Transactions'
+import Welcome from './pages/Welcome'
 
 function ProtectedLayout() {
   const { session, loading } = useAuth()
@@ -27,7 +29,7 @@ function ProtectedLayout() {
     )
   }
 
-  if (!session) return <Navigate to="/login" replace />
+  if (!session) return <Navigate to={hasSeenWelcome() ? '/login' : '/welcome'} replace />
 
   return <Layout />
 }
@@ -40,7 +42,8 @@ export default function App() {
       <AuthProvider>
         <LedgerProvider>
           <Routes>
-            <Route path="/login" element={<Auth />} />
+            <Route path="/welcome" element={<Welcome />} />
+          <Route path="/login" element={<Auth />} />
             <Route element={<ProtectedLayout />}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/transactions" element={<Transactions />} />
